@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeSets, setsText, exerciseDelta, groupPrograms, repsText } from '../src/programs.js';
+import { volumeLoad, volumeDelta, summarizeSets, setsText, exerciseDelta, groupPrograms, repsText } from '../src/programs.js';
 import { demoRoutines, demoFolders } from '../src/demo.js';
 import { deloadExercises } from '../src/deload.js';
 
@@ -49,4 +49,12 @@ test('demo routines form a folder plus one loose routine, and the deload engine 
     assert.equal(out.length, r.exercises.length);
     assert.ok(out.every((e) => e.sets.every((s) => s.type === 'warmup' || s.weight_kg == null || Number.isFinite(s.weight_kg))));
   }
+});
+
+test('volume load is weight x reps over working sets; deltas compare whole routines', () => {
+  assert.equal(volumeLoad([{ type: 'warmup', weight_kg: 40, reps: 8 }, N(100, 5), N(100, 5), { type: 'normal', weight_kg: null, reps: 10 }]), 1000);
+  assert.equal(volumeLoad([{ type: 'normal', weight_kg: 50, reps: null, rep_range: { start: 8, end: 12 } }]), 500); // midpoint of the range
+  const before = [{ sets: [N(100, 5), N(100, 5), N(100, 5), N(100, 5)] }], after = [{ sets: [N(80, 5), N(80, 5)] }];
+  assert.equal(volumeDelta(before, after), -60);
+  assert.equal(volumeDelta([{ sets: [{ type: 'normal', weight_kg: null, reps: 10 }] }], [{ sets: [] }]), null);
 });

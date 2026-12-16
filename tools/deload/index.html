@@ -109,6 +109,13 @@
         <h3 data-i18n="cut_title"></h3>
         <div class="seg" role="group" aria-label="Preset" id="presets"></div>
         <p class="hint" id="presetHint"></p>
+        <div id="customBox" class="custom" hidden>
+          <label class="vol"><span><span data-i18n="cut_volume"></span> <b id="vVol"></b></span><input type="range" id="cVol" min="0" max="80" step="1"></label>
+          <small class="hint" data-i18n="cut_volume_hint"></small>
+          <label><span><span data-i18n="cut_load"></span> <b id="vLoad"></b></span><input type="range" id="cLoad" min="0" max="30" step="1"></label>
+          <label><span><span data-i18n="cut_reps"></span> <b id="vReps"></b></span><input type="range" id="cReps" min="0" max="50" step="5"></label>
+          <label><span><span data-i18n="cut_sets"></span> <b id="vSets"></b></span><input type="range" id="cSets" min="0" max="70" step="5"></label>
+        </div>
         <details class="fine"><summary data-i18n="fine_tune"></summary>
           <div class="opts">
             <label><input type="checkbox" id="reduceSets" checked> <span data-i18n="reduce_sets">Reduce sets</span></label>
@@ -117,6 +124,7 @@
           <div class="ratios" id="ratios"></div>
         </details>
       </div>
+      <p class="volline" id="volTotal" hidden></p>
       <div id="preview" class="exlist"></div>
       <details class="moreopts"><summary data-i18n="more_options"></summary>
         <div class="btnrow" style="margin-top:10px">
