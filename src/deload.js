@@ -5,16 +5,18 @@
 //   - Moderate-rep work: trim weight a little and reps a little.
 //   - High-rep work: trim weight less, cut reps more (the reps are what is fatiguing).
 //
-// Evidence the ratios are anchored to (see README for caveats):
-//   * Bell et al. 2023, Sports Med Open - Delphi consensus on deloading in strength/physique
-//     sports: ~1 week, reduce load and/or volume/effort, not stop training entirely.
-//   * Bosquet et al. 2013, Med Sci Sports Exerc - tapering meta-analysis: best results from
-//     ~41-60% volume reduction while keeping intensity and frequency.
-//   * Bickel et al. 2011; Spiering et al. 2021 - strength is maintained for weeks with large
-//     volume cuts as long as intensity (load) stays high; hence low-rep work keeps reps.
-//   * Coleman et al. 2024, PeerJ - a one-week deload did not impair hypertrophy.
-//   * Schoenfeld et al. 2017 - hypertrophy is similar across ~30-80% 1RM when sets are taken
-//     close to failure; so high-rep work can drop load a bit and reps more.
+// Evidence the ratios are anchored to (verified against abstracts; see README for caveats):
+//   * Bell et al. 2023, Sports Med Open - Delphi consensus defining a deload as a period of reduced
+//     training stress to mitigate fatigue and enhance preparedness for later training.
+//   * Bosquet et al. 2007, Med Sci Sports Exerc - tapering meta-analysis: best results from a
+//     ~41-60% volume reduction with intensity and frequency unchanged (mostly endurance athletes).
+//   * Bickel et al. 2011; Spiering et al. 2021 - strength is maintained through large volume cuts
+//     as long as intensity (load) stays high; hence low-rep work keeps its reps.
+//   * Coleman et al. 2024, PeerJ - a one-week deload did not change hypertrophy or power, but the
+//     continuously training group gained more lower-body strength. Keep deloads short.
+//   * Schoenfeld et al. 2017, J Strength Cond Res - hypertrophy is similar across loads (<=60% vs
+//     >60% 1RM); max strength favours heavy loads. So high-rep work can drop load and reps freely,
+//     while low-rep work keeps reps and a smaller load drop.
 
 export const ZONES = {
   strength: { label: 'Strength (1-5 reps)', max: 5 },
@@ -99,6 +101,12 @@ export function reducedSetCount(n, ratio) {
 // Returns a new routine exercise list with deload applied (input is not mutated).
 // opts: { preset, weightStep (kg), stepOverrides, zoneOverrides, reduceSets: bool }
 // reduceSets also drops trailing working sets (preset.sets ratio); weight/rep ratios are unchanged.
+/**
+ * @param {import('./types.js').Exercise[]} exercises
+ * @param {{preset?: import('./types.js').PresetKey, weightStep?: number, stepOverrides?: Record<string, number>,
+ *   zoneOverrides?: Record<string, import('./types.js').Zone>, reduceSets?: boolean}} [opts]
+ * @returns {(import('./types.js').Exercise & {deload: {zone: string|null, weight: number, reps: number, sets: number}})[]}
+ */
 export function deloadExercises(exercises, opts = {}) {
   const preset = PRESETS[opts.preset ?? 'standard'];
   if (!preset) throw new Error(`Unknown preset: ${opts.preset}`);

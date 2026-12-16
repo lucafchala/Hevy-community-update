@@ -3,14 +3,14 @@
 //
 // Signals (each is a heuristic, not a diagnosis):
 //  1. Weeks of continuous loading since the last detected deload, vs YOUR usual block length
-//     (Bell et al. 2023 consensus: deloads typically every ~4-8 weeks, individualised).
+//     (default 6 weeks, clamped to 4-8; block length is individual, so it is learned from your history).
 //  2. Performance regression: share of exercises whose estimated 1RM fell recently
 //     (stalled/declining performance is a commonly cited reason to deload early).
 //  3. Volume ramp: last full week well above the recent average (rapid load increases).
 import { zoneForReps, setReps } from './deload.js';
 
 const DAY = 86400000;
-const weekStart = (d) => { // Monday 00:00 UTC
+export const weekStart = (d) => { // Monday 00:00 UTC
   const t = new Date(d); const day = (t.getUTCDay() + 6) % 7;
   return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - day);
 };
@@ -90,6 +90,11 @@ export function personalZones(workouts, now = Date.now()) {
   return Object.fromEntries([...reps].map(([id, r]) => [id, zoneForReps(median(r))]));
 }
 
+/**
+ * @param {import('./types.js').Workout[]} workouts  Hevy GET /v1/workouts shape
+ * @param {number} [now]  epoch ms (injectable for tests/backtests)
+ * @returns {import('./types.js').Analysis}
+ */
 export function analyze(workouts, now = Date.now()) {
   const weeks = weeklySummary(workouts);
   const thisWeek = weekStart(now);

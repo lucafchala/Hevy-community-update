@@ -1,1 +1,16 @@
-{"type":"module","scripts":{"test":"node --test test/*.test.js"}}
+{
+  "name": "hevy-deload-planner",
+  "version": "0.2.0",
+  "description": "Know when to deload and how: rep-zone-aware deload plans for Hevy, with auto-recommendation, backtest and chart.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/check.mjs && npm test",
+    "coach": "node bin/deload.mjs",
+    "worker:dev": "cd worker && npx wrangler dev",
+    "worker:deploy": "cd worker && npx wrangler deploy"
+  }
+}

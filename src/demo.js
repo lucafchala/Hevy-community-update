@@ -1,0 +1,33 @@
+// Deterministic synthetic history so anyone (e.g. a judge without a Hevy Pro key) can try the tool.
+// 16 full weeks + current week; deloads in weeks 4 and 10; last 3 weeks stall, so a deload is due.
+import { weekStart } from './auto.js';
+
+const DAY = 86400000;
+const LIFTS = {
+  bench: { title: 'Bench Press (Barbell)', w: 80, reps: 5, inc: 1.0 },
+  squat: { title: 'Squat (Barbell)', w: 110, reps: 5, inc: 1.0 },
+  row: { title: 'Seated Row (Cable)', w: 60, reps: 10, inc: 1.2 },
+  curl: { title: 'Bicep Curl (Dumbbell)', w: 14, reps: 15, inc: 1.0 },
+};
+const round = (v, st) => Math.round(v / st) * st;
+
+export function demoWorkouts(now = Date.now()) {
+  const start = weekStart(now) - 16 * 7 * DAY;
+  const out = [];
+  for (let wk = 0; wk < 16; wk++) {
+    const deload = wk === 3 || wk === 9;
+    const stall = wk >= 13;
+    for (const [di, ids] of [[0, ['bench', 'row', 'curl']], [1, ['squat', 'row']], [3, ['bench', 'curl']], [4, ['squat', 'row', 'curl']]]) {
+      const exercises = ids.map((id) => {
+        const L = LIFTS[id];
+        const prog = Math.pow(1 + L.inc / 100, wk - (wk > 9 ? 4 : wk > 3 ? 2 : 0)) * (stall ? 0.96 : 1);
+        const base = L.w * prog;
+        const w = round(deload ? base * 0.85 : base, id === 'curl' ? 1 : 2.5);
+        const n = deload ? 2 : 4;
+        return { exercise_template_id: id, title: L.title, sets: Array.from({ length: n }, (_, i) => ({ type: 'normal', weight_kg: w, reps: deload ? L.reps : Math.max(L.reps - (i > 1 ? 1 : 0), 3) })) };
+      });
+      out.push({ id: `demo-${wk}-${di}`, title: `Demo day ${di + 1}`, start_time: new Date(start + (wk * 7 + di) * DAY + 18 * 3600000).toISOString(), exercises });
+    }
+  }
+  return out.sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
+}

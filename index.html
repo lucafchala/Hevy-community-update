@@ -2,162 +2,98 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hevy Deload Planner</title>
-<style>
-  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --fg:#e8eaf0; --mut:#9aa3b2; --acc:#4f8cff; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
-  main { max-width:860px; margin:0 auto; padding:24px 16px 64px; }
-  h1 { margin:0 0 4px; } .sub { color:var(--mut); margin:0 0 24px; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  h2 { margin:0 0 12px; font-size:16px; }
-  input, select, textarea, button { font:inherit; color:var(--fg); background:#10131a; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
-  textarea { width:100%; min-height:90px; font-family:ui-monospace,monospace; font-size:12px; }
-  button { cursor:pointer; background:var(--acc); border-color:var(--acc); color:#fff; }
-  button.sec { background:#10131a; border-color:var(--line); }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
-  .presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
-  .preset { border:1px solid var(--line); border-radius:10px; padding:10px; cursor:pointer; }
-  .preset.on { border-color:var(--acc); background:#16213a; }
-  .preset small { color:var(--mut); display:block; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
-  th { color:var(--mut); font-weight:500; }
-  .tag { font-size:11px; padding:1px 6px; border-radius:99px; border:1px solid var(--line); color:var(--mut); }
-  .mut { color:var(--mut); } .err { color:#ff7b7b; } .ok { color:#6ee7a0; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deload Planner for Hevy</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<main>
-  <h1>Hevy Deload Planner</h1>
-  <p class="sub">Pick a deload style. Weight and rep cuts adapt to how many reps you normally do: low reps only lose weight.</p>
-
-  <section>
-    <h2>1. Load a routine</h2>
-    <div class="row">
-      <input id="key" type="password" placeholder="Hevy API key (Pro)" size="36">
-      <button id="fetch">Fetch my routines</button>
-      <select id="routineSel" hidden></select>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Deload Planner <span style="font-weight:400;color:var(--mut)">for Hevy</span></h1>
+      <p class="sub">Know when to deload, and how. Cuts adapt to how many reps you normally do: low-rep lifts only lose weight.</p>
     </div>
-    <details><summary class="mut">…or paste routine JSON (one object from GET /v1/routines)</summary>
-      <textarea id="paste" placeholder='{"title":"Push","exercises":[...]}'></textarea>
-      <button class="sec" id="usePaste">Use pasted routine</button>
-    </details>
-    <p id="status" class="mut"></p>
-  </section>
+  </header>
 
-  <section>
-    <h2>Auto deload <span class="tag">personalised</span></h2>
-    <p class="mut">Reads your recent Hevy workouts: weeks since your last deload vs your usual block, strength trend, volume ramp. Also learns your plate step and real rep zones.</p>
-    <button id="auto">Analyze my history</button>
-    <div id="autoOut" style="margin-top:10px"></div>
-  </section>
+  <div class="grid">
+    <!-- LEFT: data + options -->
+    <div class="col">
+      <section class="card" id="dataCard">
+        <h2>Data</h2>
+        <div class="stack">
+          <div class="seg" role="group" aria-label="Data source">
+            <button data-src="demo" aria-pressed="true">Demo</button>
+            <button data-src="api" aria-pressed="false">Hevy</button>
+            <button data-src="paste" aria-pressed="false">Paste</button>
+          </div>
 
-  <section>
-    <h2>2. Choose deload</h2>
-    <div class="presets" id="presets"></div>
-    <div class="row" style="margin-top:12px">
-      <label><input type="checkbox" id="reduceSets" checked> Also reduce sets (Light ~80%, Standard ~⅔, Deep ~½ of working sets, min 2)</label>
+          <div data-pane="demo" class="stack">
+            <p class="hint">Synthetic 16-week history so you can try everything without an account.</p>
+            <button class="primary" id="loadDemo">Load demo data</button>
+          </div>
+
+          <div data-pane="api" class="stack" hidden>
+            <input type="password" id="key" placeholder="Hevy API key (Pro)" autocomplete="off">
+            <button class="primary" id="loadApi">Connect &amp; analyze</button>
+            <details><summary>Connection settings</summary>
+              <div class="stack" style="margin-top:8px">
+                <input type="text" id="proxy" placeholder="Proxy URL (optional), e.g. https://hevy-deload-proxy.you.workers.dev">
+                <p class="hint">Use this if your browser blocks direct calls to the Hevy API (CORS). See <code>worker/</code>. The key stays in this tab's memory.</p>
+              </div>
+            </details>
+          </div>
+
+          <div data-pane="paste" class="stack" hidden>
+            <textarea id="pasteW" placeholder="Workouts JSON (array or {workouts:[…]}), optional"></textarea>
+            <textarea id="pasteR" placeholder="Routine JSON (one object with exercises)"></textarea>
+            <button class="primary" id="loadPaste">Use pasted data</button>
+          </div>
+          <p class="msg" id="status"></p>
+        </div>
+      </section>
+
+      <section class="card" id="templateCard" hidden>
+        <h2>Template</h2>
+        <div class="stack">
+          <select id="template" aria-label="Routine or workout to deload"></select>
+          <p class="hint">The routine (or a recent workout) to turn into a deload.</p>
+        </div>
+      </section>
+
+      <section class="card" id="styleCard">
+        <h2>Deload style</h2>
+        <div class="seg" role="group" aria-label="Preset" id="presets"></div>
+        <p class="hint" id="presetHint" style="margin-top:10px"></p>
+        <div class="opts">
+          <label><input type="checkbox" id="reduceSets" checked> Reduce sets</label>
+          <label>Round to <select id="step"><option value="auto">auto</option><option value="2.5">2.5 kg</option><option value="1.25">1.25 kg</option><option value="5">5 kg</option><option value="1">1 kg</option></select></label>
+        </div>
+        <div class="ratios" id="ratios"></div>
+      </section>
     </div>
-    <div class="row">
-      <label>Round weights to <select id="step"><option value="2.5">2.5 kg</option><option value="1">1 kg</option><option value="5">5 kg</option><option value="1.25">1.25 kg</option></select></label>
+
+    <!-- RIGHT: insight + preview -->
+    <div class="col">
+      <section class="card" id="insight">
+        <h2>Do you need a deload?</h2>
+        <div class="empty">Load some data to see a recommendation.</div>
+      </section>
+
+      <section class="card" id="previewCard">
+        <h2>Your deload</h2>
+        <div id="preview" class="empty">Pick a template to preview.</div>
+        <div class="actions">
+          <button class="primary" id="save" disabled>Save to Hevy</button>
+          <button id="copy" disabled>Copy JSON</button>
+          <span class="hint" id="saveMsg"></span>
+        </div>
+      </section>
     </div>
-    <table id="ratios"></table>
-  </section>
+  </div>
 
-  <section>
-    <h2>3. Preview &amp; save</h2>
-    <div id="preview" class="mut">Load a routine first.</div>
-    <div class="row" style="margin-top:12px">
-      <button id="save" disabled>Save as new Hevy routine</button>
-      <button class="sec" id="copy" disabled>Copy JSON</button>
-    </div>
-  </section>
-</main>
+  <footer>Defaults are a synthesis of deload, tapering and maintenance research, not a prescription. <a href="https://github.com/lucafchala/Hevy-community-update#research-basis-and-honest-limits" target="_blank" rel="noopener">Sources and limits</a>.</footer>
+</div>
 
-<script type="module">
-import { PRESETS, ZONES, deloadExercises, toCreateRoutineBody } from './src/deload.js';
-import { analyze } from './src/auto.js';
-const API = 'https://api.hevyapp.com/v1';
-const $ = (id) => document.getElementById(id);
-let routines = [], routine = null, preset = 'standard', zoneOverrides = {}, stepOverrides = {};
-
-const status = (t, cls = 'mut') => { $('status').className = cls; $('status').textContent = t; };
-const pct = (m) => (m === 1 ? 'no change' : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(1 - m) * 100)}%`);
-
-function renderPresets() {
-  $('presets').innerHTML = Object.entries(PRESETS).map(([k, p]) =>
-    `<div class="preset ${k === preset ? 'on' : ''}" data-k="${k}"><b>${p.label}</b><small>${p.blurb}</small></div>`).join('');
-  $('presets').querySelectorAll('.preset').forEach((el) => el.onclick = () => { preset = el.dataset.k; renderPresets(); render(); });
-  $('ratios').innerHTML = '<tr><th>Your usual reps</th><th>Weight</th><th>Reps</th></tr>' +
-    Object.keys(ZONES).map((z) => `<tr><td>${ZONES[z].label}</td><td>${pct(PRESETS[preset][z].weight)}</td><td>${pct(PRESETS[preset][z].reps)}</td></tr>`).join('');
-}
-
-const fmtSets = (sets) => sets.filter((s) => s.type !== 'warmup')
-  .map((s) => `${s.weight_kg ?? '–'}kg × ${s.reps ?? (s.rep_range ? `${s.rep_range.start}-${s.rep_range.end}` : '–')}`).join(', ');
-
-function render() {
-  if (!routine) return;
-  const out = deloadExercises(routine.exercises, { preset, weightStep: +$('step').value, zoneOverrides, stepOverrides, reduceSets: $('reduceSets').checked });
-  $('preview').className = '';
-  $('preview').innerHTML = `<table><tr><th>Exercise</th><th>Zone</th><th>Before</th><th>After</th></tr>` +
-    out.map((e, i) => `<tr><td>${e.title ?? e.exercise_template_id}</td><td><span class="tag">${e.deload.zone ?? 'timed'}</span></td>
-      <td class="mut">${fmtSets(routine.exercises[i].sets)}</td><td>${fmtSets(e.sets)}</td></tr>`).join('') + '</table>';
-  $('save').disabled = $('copy').disabled = false;
-  render.out = out;
-}
-$('step').onchange = $('reduceSets').onchange = render;
-
-function pick(r) { routine = r; render(); status(`Loaded “${r.title ?? 'routine'}”.`, 'ok'); }
-
-$('fetch').onclick = async () => {
-  try {
-    status('Fetching…');
-    const res = await fetch(`${API}/routines?page=1&pageSize=10`, { headers: { 'api-key': $('key').value.trim() } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    routines = (await res.json()).routines;
-    $('routineSel').hidden = false;
-    $('routineSel').innerHTML = routines.map((r, i) => `<option value="${i}">${r.title}</option>`).join('');
-    $('routineSel').onchange = () => pick(routines[$('routineSel').value]);
-    pick(routines[0]);
-  } catch (e) {
-    status(`${e.message}. If this is a CORS/network error, paste the routine JSON below instead.`, 'err');
-  }
-};
-$('usePaste').onclick = () => { try { pick(JSON.parse($('paste').value)); } catch (e) { status('Invalid JSON', 'err'); } };
-
-$('copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(toCreateRoutineBody(routine, render.out, preset), null, 2));
-$('save').onclick = async () => {
-  try {
-    const res = await fetch(`${API}/routines`, { method: 'POST',
-      headers: { 'api-key': $('key').value.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify(toCreateRoutineBody(routine, render.out, preset)) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-    status('Saved! Open Hevy to find the deload routine.', 'ok');
-  } catch (e) { status(`${e.message}. Use “Copy JSON” and POST it manually if the browser blocks this.`, 'err'); }
-};
-$('auto').onclick = async () => {
-  try {
-    $('autoOut').textContent = 'Fetching workouts…';
-    const workouts = [];
-    for (let page = 1; page <= 10; page++) {
-      const res = await fetch(`${API}/workouts?page=${page}&pageSize=10`, { headers: { 'api-key': $('key').value.trim() } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const j = await res.json(); workouts.push(...j.workouts);
-      if (page >= j.page_count) break;
-    }
-    const r = analyze(workouts);
-    zoneOverrides = r.zones; stepOverrides = r.weightSteps;
-    $('step').value = String(r.weightStep); 
-    if (r.preset) preset = r.preset;
-    renderPresets(); render();
-    $('autoOut').innerHTML = `<b class="${r.due ? 'err' : 'ok'}">${r.due ? `Deload recommended: ${PRESETS[r.preset].label}` : 'No deload needed yet'}</b>
-      <ul>${r.reasons.map((x) => `<li>${x}</li>`).join('')}</ul>
-      <span class="mut">Applied: per-exercise plate steps, rep zones from your last 8 weeks.</span>`;
-  } catch (e) { $('autoOut').innerHTML = `<span class="err">${e.message}. Needs an API key and a browser that can reach the Hevy API.</span>`; }
-};
-renderPresets();
-</script>
+<script type="module" src="src/app.js"></script>
 </body>
 </html>

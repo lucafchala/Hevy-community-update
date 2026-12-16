@@ -1,48 +1,98 @@
-# Hevy Deload Planner
+# Deload Planner for Hevy
 
-Entry for Hevy Labs. Turns any Hevy routine into a deload routine, with weight and rep cuts that depend on
-how many reps you normally do.
+Know **when** to deload and **how**. Reads your Hevy history, tells you whether a deload is due (and why),
+then turns any routine into a deload whose cuts depend on how many reps you normally do.
 
-## How it works
+![Desktop](docs/screenshot-desktop.png)
+
+<img src="docs/screenshot-mobile.png" alt="Mobile layout" width="280">
+
+## Features
+
+- **Auto deload.** Scores weeks since your last deload vs *your own* usual block length, the share of lifts whose
+  estimated 1RM is falling, and volume ramps. Result: not yet / Light / Standard / Deep, with plain-language reasons.
+- **Rep-zone-aware plans.** Low-rep (1-5) lifts keep their reps and only lose weight; 6-12 and 13+ lose weight and reps.
+- **Reduce sets** option (Light ~80%, Standard ~⅔, Deep ~½ of working sets, minimum 2, warm-ups kept).
+- **Personalised.** Rep zones from your last 8 weeks, plate step inferred per exercise (barbell 2.5 kg, cable stacks etc.).
+- **Chart + backtest.** Weekly volume with detected deloads and a strength index; replay "what would it have said" for past weeks.
+- **Demo mode** (no account needed), **mobile friendly**, **CLI and agent skill** for scripts and Claude.
+- Saves the result as a new routine in Hevy (never touches your existing ones).
+
+## Quick start
+
+```
+npm start          # http://localhost:8000, demo data loads automatically
+npm test           # 21 unit tests
+```
+
+No dependencies, no build step. Node 20+. Static files, so it also works on GitHub Pages (Settings, Pages, branch root).
+
+### Using your real Hevy data
+
+1. Get an API key (Hevy Pro): https://developers.hevy.com/
+2. Open the **Hevy** tab, paste the key, **Connect & analyze**.
+3. If the browser blocks the call (CORS), deploy the included proxy and paste its URL under *Connection settings*:
+
+```
+cd worker && npx wrangler deploy      # optionally set ALLOWED_ORIGIN in wrangler.toml
+```
+
+The Worker only forwards `/v1/*` with your `api-key` header; it stores and logs nothing. Run your own copy.
+Direct browser access to the Hevy API is **not verified** by this project; the proxy path is covered by tests.
+
+### CLI and AI agents
+
+```
+node bin/deload.mjs workouts.json                                  # recommendation + backtest (JSON)
+node bin/deload.mjs workouts.json --routine r.json --preset deep --sets   # plus a deload plan
+```
+
+`.claude/skills/deload-coach/SKILL.md` is a playbook for Claude: pull history through the Hevy MCP, run the CLI,
+explain the result, and create the routine only after the user confirms.
+
+## How the plan is computed
 
 Each exercise is classified by the median reps of its working sets (warm-ups ignored; rep ranges use the midpoint).
-You pick one deload style; the ratios come from the exercise's zone:
+Standard preset shown; Light and Deep scale it.
 
-| Usual reps | Light | Standard (recommended) | Deep |
+| Usual reps | Light (w / r) | **Standard** (w / r) | Deep (w / r) |
 |---|---|---|---|
-| 1-5 (strength) | weight −10%, reps same | weight −15%, reps same | weight −20%, reps same |
-| 6-12 (moderate) | −10% / −10% | −10% / −20% | −15% / −30% |
-| 13+ (high rep) | −5% / −15% | −10% / −30% | −15% / −40% |
+| 1-5 | −10% / same | **−15% / same** | −20% / same |
+| 6-12 | −10% / −10% | **−10% / −20%** | −15% / −30% |
+| 13+ | −5% / −15% | **−10% / −30%** | −15% / −40% |
 
-(weight / reps). Set count is unchanged unless "reduce sets" is on (Light ~80%, Standard ~⅔, Deep ~½ of working sets, minimum 2, trailing sets dropped, warm-ups kept); timed or distance-only exercises are left alone. Weights are rounded
-to your plate step and never rounded up above the original.
+Weights round to the exercise's own increment and never round up above the original. Timed or distance-only
+exercises are left alone.
 
-## Research basis (and honest limits)
+**Auto-deload score** (heuristic): block length reached (+2, or +1 one week early, +1 more past 8 weeks), strength down on
+≥40% of lifts over the last 3 weeks vs the 3 before (+2; ≥25% +1), last week's volume >115% of the recent average (+1).
+Score ≤1 none, 2 Light, 3-4 Standard, ≥5 Deep. A deload week is detected as volume ≤65% of the previous 3-week average.
+Needs at least 4 weeks of history; your usual block length is learned from your past deloads (default 6, clamped 4-8).
 
-- Bell et al. 2023, *Sports Med Open*: Delphi consensus. Deloads are usually about a week and reduce load and/or volume/effort rather than stopping.
-- Bosquet et al. 2013, *Med Sci Sports Exerc*: tapering meta-analysis. Cutting volume ~40-60% while keeping intensity works best. Mostly endurance athletes.
-- Bickel et al. 2011; Spiering et al. 2021: strength holds through large volume cuts if load stays high. This is why low-rep work keeps its reps and loses only some weight.
-- Coleman et al. 2024, *PeerJ*: a one-week deload did not hurt hypertrophy.
-- Schoenfeld et al. 2017: similar hypertrophy across ~30-80% 1RM near failure, so high-rep work can lose less weight and more reps.
+## Research basis and honest limits
 
-The exact percentages are a practical synthesis of this evidence, not numbers any single study prescribes.
-Direct evidence for deload protocols in lifters is thin. Treat the presets as sensible defaults and adjust to feel.
-The citations above are from memory and should be verified before you cite them in a submission.
+Citations were checked against their abstracts. What each does and does not support:
 
-## Run
+- Bell et al. 2023, *Sports Medicine - Open* (Delphi consensus, 34 coaches in round 1): defines a deload as a period of
+  reduced training stress to mitigate fatigue and enhance preparedness for later training. It is a consensus, not an experiment.
+- Bosquet et al. 2007, *Med Sci Sports Exerc* (tapering meta-analysis): a ~41-60% volume reduction with intensity and
+  frequency unchanged worked best. Mostly endurance athletes, so applying it to lifting is an extrapolation.
+- Bickel et al. 2011, *Med Sci Sports Exerc*, and Spiering et al. 2021, *J Strength Cond Res*: strength is largely kept at
+  one-third or one-ninth of training volume if intensity stays high (younger adults). This is why low-rep work keeps its reps.
+- Coleman et al. 2024, *PeerJ* (RCT, n=39): a one-week deload mid-program did not change hypertrophy, power or endurance,
+  but continuous training gained **more lower-body strength**. So keep deloads short and do not deload without a reason.
+- Schoenfeld et al. 2017, *J Strength Cond Res* (meta-analysis): similar hypertrophy for ≤60% vs >60% 1RM; 1RM strength
+  favoured heavier loads. Hence high-rep work can shed load and reps, while low-rep work keeps a smaller load cut.
 
-```
-npm test            # unit tests for the deload logic
-python3 -m http.server   # then open http://localhost:8000
-```
+The exact percentages, the 6-week default and every threshold above are **my synthesis, not published prescriptions**.
+No study validates this specific algorithm. Treat the output as a sensible default and adjust to how you feel.
+This is not medical advice.
 
-Needs a Hevy Pro API key (developers.hevy.com). If the browser blocks direct API calls (CORS), use the
-paste-JSON / Copy JSON path.
+## Project layout
 
-## Auto deload
+See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: pure logic in `src/` (`deload.js`, `auto.js`, `series.js`,
+`chart.js`, `backtest.js`), UI in `index.html` + `styles.css` + `src/app.js`, `bin/` CLI, `worker/` proxy, `test/`.
 
-`src/auto.js` reads workout history and scores three signals: weeks since your last detected deload vs your own usual block length (4-8 wk), the share of lifts whose estimated 1RM (Epley) fell over the last 3 weeks, and a volume ramp. Score maps to: not yet / Light / Standard / Deep. It also infers your plate step and your real per-exercise rep zones. Thresholds are heuristics, not validated.
+## Built for Hevy Labs
 
-## Ideas to extend
-
-Use workout history instead of routine reps to classify exercises, add a set-count option, and schedule deloads by tracked fatigue.
+Entry for the Hevy Labs developer competition (Utility / Niche Solution / Insight / Data Visualization). Licensed MIT.
