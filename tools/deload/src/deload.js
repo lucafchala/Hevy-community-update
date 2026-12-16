@@ -54,13 +54,15 @@ export const PRESETS = {
 
 /**
  * A personal profile: one set of multipliers for every lift, chosen by the user instead of by rep zone.
- * @param {{weight?: number, reps?: number, sets?: number}} c  multipliers; each is clamped to a sane range
+ * @param {{weight?: number, reps?: number, sets?: number, zones?: Record<string, {weight?: number, reps?: number}>}} c
+ *   multipliers; each is clamped to a sane range. `zones` overrides weight/reps per rep range
  */
 export function customPreset(c = {}) {
   const f = (v, lo, d) => (Number.isFinite(v) ? Math.min(1, Math.max(lo, v)) : d);
   const weight = f(c.weight, 0.5, 0.9), reps = f(c.reps, 0.4, 0.9), sets = f(c.sets, 0.2, 0.67);
-  const z = { weight, reps };
-  return { label: 'Custom', sets, strength: { ...z }, moderate: { ...z }, high: { ...z } };
+  // optional per-zone cuts (c.zones.strength = {weight, reps}); a zone left out uses the profile-wide cut
+  const zone = (k) => ({ weight: f(c.zones?.[k]?.weight, 0.5, weight), reps: f(c.zones?.[k]?.reps, 0.4, reps) });
+  return { label: 'Custom', sets, strength: zone('strength'), moderate: zone('moderate'), high: zone('high') };
 }
 
 export function zoneForReps(reps) {

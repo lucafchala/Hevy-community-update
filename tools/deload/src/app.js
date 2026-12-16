@@ -311,20 +311,56 @@ function renderPresets() {
   $('ratios').innerHTML = Object.keys(ZONES).map((z) => `<div class="ratio"><small>${t('zone_' + z)}</small><span><b>${pct(p[z].weight)}</b> ${t('weight')} · <b>${pct(p[z].reps)}</b> ${t('reps')}</span></div>`).join('');
 }
 
+const ZONE_KEYS = Object.keys(ZONES);
+// Per-zone sliders are built once (rebuilding them while one is being dragged would drop the drag).
+$('zoneBox').innerHTML = ZONE_KEYS.map((z) => `<fieldset><legend data-i18n="zone_${z}"></legend>
+  <label><span><span data-i18n="cut_load"></span> <b id="zvW_${z}"></b></span><input type="range" id="zW_${z}" min="0" max="30" step="1"></label>
+  <label><span><span data-i18n="cut_reps"></span> <b id="zvR_${z}"></b></span><input type="range" id="zR_${z}" min="0" max="50" step="5"></label></fieldset>`).join('');
+const perZone = () => !!S.custom.zones;
+
 function renderCustom() {
-  const c = S.custom;
-  $('cLoad').value = Math.round((1 - c.weight) * 100); $('cReps').value = Math.round((1 - c.reps) * 100); $('cSets').value = Math.round((1 - c.sets) * 100);
+  const c = S.custom, zones = perZone();
+  $('cZones').checked = zones;
+  $('zoneBox').hidden = !zones;
+  for (const id of ['cVol', 'cLoad', 'cReps']) $(id).closest('label').hidden = zones; // the zone sliders replace them
+  $('customBox').querySelector('.hint').hidden = zones;
+  $('cSets').value = Math.round((1 - c.sets) * 100); $('vSets').textContent = cutText(c.sets);
+  if (zones) {
+    for (const z of ZONE_KEYS) {
+      const m = c.zones[z];
+      $(`zW_${z}`).value = Math.round((1 - m.weight) * 100); $(`zR_${z}`).value = Math.round((1 - m.reps) * 100);
+      $(`zvW_${z}`).textContent = cutText(m.weight); $(`zvR_${z}`).textContent = cutText(m.reps);
+    }
+    return;
+  }
+  $('cLoad').value = Math.round((1 - c.weight) * 100); $('cReps').value = Math.round((1 - c.reps) * 100);
   const vol = Math.round((1 - c.weight * c.reps * c.sets) * 100); $('cVol').value = vol; $('vVol').textContent = vol ? `−${vol}%` : t('cut_none');
-  $('vLoad').textContent = cutText(c.weight); $('vReps').textContent = cutText(c.reps); $('vSets').textContent = cutText(c.sets);
+  $('vLoad').textContent = cutText(c.weight); $('vReps').textContent = cutText(c.reps);
 }
+const saveCustom = () => { store.set('deload.custom', S.custom); S.presetTouched = true; renderCustom(); renderPlan(); };
 const onCustom = () => {
-  S.custom = { weight: 1 - $('cLoad').value / 100, reps: 1 - $('cReps').value / 100, sets: 1 - $('cSets').value / 100 };
-  store.set('deload.custom', S.custom); S.presetTouched = true; renderCustom(); renderPlan();
+  const keep = perZone() ? { zones: S.custom.zones } : {};
+  S.custom = { weight: 1 - $('cLoad').value / 100, reps: 1 - $('cReps').value / 100, sets: 1 - $('cSets').value / 100, ...keep };
+  if (perZone()) S.custom.weight = S.custom.reps = 1; // hidden global sliders; zones carry the cuts
+  saveCustom();
 };
 ['cLoad', 'cReps', 'cSets'].forEach((id) => { $(id).oninput = onCustom; });
+$('cZones').onchange = () => {
+  const c = S.custom;
+  if ($('cZones').checked) S.custom = { ...c, zones: Object.fromEntries(ZONE_KEYS.map((z) => [z, { weight: c.weight, reps: c.reps }])) };
+  else { // back to one cut for everything: keep the middle zone's cuts
+    const m = c.zones?.moderate ?? c; S.custom = { weight: m.weight, reps: m.reps, sets: c.sets };
+  }
+  saveCustom();
+};
+for (const z of ZONE_KEYS) {
+  $(`zW_${z}`).oninput = () => { S.custom.zones[z].weight = 1 - $(`zW_${z}`).value / 100; saveCustom(); };
+  $(`zR_${z}`).oninput = () => { S.custom.zones[z].reps = 1 - $(`zR_${z}`).value / 100; saveCustom(); };
+}
 // The Volume slider scales the whole profile: every cut moves in proportion, so the mix you chose is kept.
 const LIMITS = { weight: 0.5, reps: 0.4, sets: 0.2 };
 $('cVol').oninput = () => {
+  if (perZone()) return;
   const target = 1 - $('cVol').value / 100, c = S.custom, cur = c.weight * c.reps * c.sets;
   if (target >= 0.999) S.custom = { weight: 1, reps: 1, sets: 1 };
   else {
@@ -433,4 +469,15 @@ $('card').onclick = async () => {
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S.step === 'check' && S.analysis) renderInsight(); }, 200); });
 buildSelects(); applyI18n(); renderConnection(); go('connect');
+
+// First visit: pick a language (with its flag) before anything else. Remembered afterwards; the header select still changes it.
+const langDialog = $('langDialog');
+if (store.get('deload.lang', null) === null && typeof langDialog.showModal === 'function') {
+  langDialog.addEventListener('cancel', (e) => e.preventDefault()); // Esc must not skip the choice
+  langDialog.querySelectorAll('[data-lang]').forEach((b) => b.onclick = () => {
+    $('lang').value = b.dataset.lang; $('lang').onchange(); langDialog.close();
+  });
+  langDialog.querySelector(`[data-lang="${getLang()}"]`)?.setAttribute('autofocus', '');
+  langDialog.showModal();
+}
 initOAuth(); // no data is shown until the person connects Hevy or chooses the demo

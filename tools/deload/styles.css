@@ -101,6 +101,10 @@ ul.why { margin:4px 0 0; padding-left:18px; color:var(--mut); display:grid; gap:
 .volline b { color:var(--warn); }
 .custom label { display:grid; gap:4px; font-size:14px; }
 .custom label > span { display:flex; justify-content:space-between; }
+.custom label.check { display:flex; gap:8px; align-items:center; }
+.zones { display:grid; gap:12px; }
+.zones fieldset { border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:grid; gap:10px; margin:0; }
+.zones legend { font-size:13px; font-weight:600; padding:0 6px; }
 .custom input[type=range] { width:100%; min-height:32px; accent-color:var(--acc); padding:0; }
 .opts { display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin-top:10px; }
 .opts label { display:flex; gap:7px; align-items:center; font-size:14px; }
@@ -146,3 +150,12 @@ footer a { color:var(--acc); }
   .actions button { flex:1 1 40%; }
   .actions .hint { flex-basis:100%; order:-1; } .actions .hint:empty { display:none; }
 }
+
+/* first-visit language picker */
+#langDialog { border:0; border-radius:var(--r); padding:24px; max-width:min(92vw,380px); width:100%; box-shadow:var(--shadow), 0 0 0 1px var(--line); background:var(--card, var(--bg)); color:inherit; }
+#langDialog::backdrop { background:rgb(0 0 0 / .55); }
+#langDialog h2 { margin:0 0 16px; font-size:17px; text-align:center; }
+.langs { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.langs button { display:grid; justify-items:center; gap:10px; padding:16px 8px; min-height:44px; border:2px solid var(--line-strong); border-radius:14px; background:transparent; color:inherit; font:inherit; font-weight:600; cursor:pointer; }
+.langs button:hover, .langs button:focus-visible { border-color:var(--acc); }
+.langs svg { width:56px; height:auto; border-radius:4px; box-shadow:0 0 0 1px var(--line); }

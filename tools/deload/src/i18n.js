@@ -61,7 +61,7 @@ const en = {
   prog_loose: 'Other routines', prog_recent: 'Recent workouts', prog_recent_sub: 'Base it on something you just did', prog_n: 'Program {n}', prog_empty: 'No routines or workouts found.',
   change_program: 'Change program', cut_title: 'How much to cut?', fine_tune: 'Fine-tune', more_options: 'More options',
   chip_weight: '{p} weight', chip_sets_one: '{d} set', chip_sets_other: '{d} sets',
-  save_connect: 'Connect Hevy to save', save_this: 'Save this routine', preset_custom: 'Custom', blurb_custom: 'You choose the cuts. They apply to every lift.', cut_load: 'Load', cut_reps: 'Reps', cut_sets: 'Sets (volume)', cut_none: 'No cut', cut_volume: 'Total volume', cut_volume_hint: 'Load × reps × sets. Moving it scales the three cuts below; adjust them to change the mix.', vol_total: 'Total volume', chip_volume: '{p} volume', th_set: 'Set', set_removed: 'removed', save_all_n: 'Save all {n} routines',
+  save_connect: 'Connect Hevy to save', save_this: 'Save this routine', preset_custom: 'Custom', blurb_custom: 'You choose the cuts. They apply to every lift.', cut_load: 'Load', cut_reps: 'Reps', cut_sets: 'Sets (volume)', cut_none: 'No cut', cut_by_zone: 'Different cuts per rep range', cut_volume: 'Total volume', cut_volume_hint: 'Load × reps × sets. Moving it scales the three cuts below; adjust them to change the mix.', vol_total: 'Total volume', chip_volume: '{p} volume', th_set: 'Set', set_removed: 'removed', save_all_n: 'Save all {n} routines',
   c_title_deload: 'Deload week', c_title_return: 'Return week', c_sub: '{preset}', c_foot: 'hevy.lucafchala.com/deload', c_more: '+{n} more',
 };
 
@@ -124,7 +124,7 @@ const pt = {
   prog_loose: 'Outras rotinas', prog_recent: 'Treinos recentes', prog_recent_sub: 'Use como base algo que você acabou de fazer', prog_n: 'Programa {n}', prog_empty: 'Nenhuma rotina ou treino encontrado.',
   change_program: 'Trocar programa', cut_title: 'Quanto cortar?', fine_tune: 'Ajuste fino', more_options: 'Mais opções',
   chip_weight: '{p} carga', chip_sets_one: '{d} série', chip_sets_other: '{d} séries',
-  save_connect: 'Conecte o Hevy para salvar', save_this: 'Salvar esta rotina', preset_custom: 'Personalizado', blurb_custom: 'Você escolhe os cortes. Valem para todos os exercícios.', cut_load: 'Carga', cut_reps: 'Repetições', cut_sets: 'Séries (volume)', cut_none: 'Sem corte', cut_volume: 'Volume total', cut_volume_hint: 'Carga × reps × séries. Mexer aqui escala os três cortes abaixo; ajuste-os para mudar a mistura.', vol_total: 'Volume total', chip_volume: '{p} volume', th_set: 'Série', set_removed: 'removida', save_all_n: 'Salvar as {n} rotinas',
+  save_connect: 'Conecte o Hevy para salvar', save_this: 'Salvar esta rotina', preset_custom: 'Personalizado', blurb_custom: 'Você escolhe os cortes. Valem para todos os exercícios.', cut_load: 'Carga', cut_reps: 'Repetições', cut_sets: 'Séries (volume)', cut_none: 'Sem corte', cut_by_zone: 'Cortes diferentes por faixa de reps', cut_volume: 'Volume total', cut_volume_hint: 'Carga × reps × séries. Mexer aqui escala os três cortes abaixo; ajuste-os para mudar a mistura.', vol_total: 'Volume total', chip_volume: '{p} volume', th_set: 'Série', set_removed: 'removida', save_all_n: 'Salvar as {n} rotinas',
   c_title_deload: 'Semana de deload', c_title_return: 'Semana de retorno', c_sub: '{preset}', c_foot: 'hevy.lucafchala.com/deload', c_more: '+{n} mais',
 };
 
