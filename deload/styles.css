@@ -56,7 +56,7 @@
   button, select, input[type=text], input[type=password] { min-height:44px; }
   input[type=checkbox] { width:20px; height:20px; min-height:0; }
   @media (max-width: 860px) {
-    .wrap { padding:18px max(14px, env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom)); }
+    .wrap { padding:18px max(14px, env(safe-area-inset-left)) calc(150px + env(safe-area-inset-bottom)); }
     .grid { display:flex; flex-direction:column; align-items:stretch; gap:14px; }
     .col { display:contents; }
     .card + .card { margin-top:0; }
@@ -81,3 +81,14 @@
     .actions .hint { position:absolute; bottom:calc(100% + 6px); left:14px; right:14px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
     .actions .hint:empty { display:none; }
   }
+
+/* topbar, plan mode, clickable bars */
+.topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+.crumbs { display:flex; gap:16px; font-size:14px; }
+.crumbs a { color:var(--mut); text-decoration:none; } .crumbs a:hover { color:var(--acc); }
+.prefs { display:flex; gap:8px; } .prefs select { width:auto; min-height:36px; padding:4px 10px; font-size:14px; }
+#styleCard.off { opacity:.45; pointer-events:none; }
+.chart rect.bar { cursor:pointer; } .chart rect.bar:hover { opacity:.75; }
+.linkbtn { border:0; background:none; padding:0; min-height:0; color:var(--acc); font-size:12.5px; cursor:pointer; }
+.chart-hint { display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap; margin-top:8px; }
+@media (max-width: 860px) { .actions { flex-wrap:wrap; } .actions button { flex:1 1 40%; } .topbar { margin-bottom:10px; } }

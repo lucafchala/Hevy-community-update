@@ -1,5 +1,7 @@
 # Deload Planner for Hevy
 
+Live at **https://hevy.lucafchala.com/deload** (hub: https://hevy.lucafchala.com). Part of a small set of free, open-source Hevy tools.
+
 Know **when** to deload and **how**. Reads your Hevy history, tells you whether a deload is due (and why),
 then turns any routine into a deload whose cuts depend on how many reps you normally do.
 
@@ -16,13 +18,17 @@ then turns any routine into a deload whose cuts depend on how many reps you norm
 - **Personalised.** Rep zones from your last 8 weeks, plate step inferred per exercise (barbell 2.5 kg, cable stacks etc.).
 - **Chart + backtest.** Weekly volume with detected deloads and a strength index; replay "what would it have said" for past weeks.
 - **Demo mode** (no account needed), **mobile friendly**, **CLI and agent skill** for scripts and Claude.
-- Saves the result as a new routine in Hevy (never touches your existing ones).
+- **RPE signal.** If you log RPE, a rising RPE at the same lifts counts toward the score.
+- **Deload labels and manual marks.** Weeks titled/noted "deload"/"descarga" are detected; tap a chart bar to mark or unmark a week.
+- **Return-to-normal week** (original sets/reps, ~95% of pre-deload weight) next to the deload week.
+- **Save to Hevy** into a "Deload" folder, one routine at a time or all at once (never touches your existing routines).
+- **kg / lb** and **English / Português**; **shareable result card** (PNG).
 
 ## Quick start
 
 ```
 npm start          # http://localhost:8000, demo data loads automatically
-npm test           # 21 unit tests
+npm test           # 32 unit tests
 ```
 
 No dependencies, no build step. Node 20+. Static files, so it also works on GitHub Pages (Settings, Pages, branch root).
@@ -45,7 +51,7 @@ One Worker serves the site and proxies the API, so site and API share an origin.
 ```
 npm install
 npx wrangler login                 # or export CLOUDFLARE_API_TOKEN=... (Workers Scripts: Edit, plus Zone/DNS if using a custom domain)
-# edit wrangler.toml: uncomment routes and set your hostname, e.g. deload.yourdomain.com
+# edit wrangler.toml: uncomment routes and set your hostname, e.g. hevy.yourdomain.com
 npm run deploy
 ```
 
@@ -78,7 +84,7 @@ exercises are left alone.
 
 **Auto-deload score** (heuristic): block length reached (+2, or +1 one week early, +1 more past 8 weeks), strength down on
 ≥40% of lifts over the last 3 weeks vs the 3 before (+2; ≥25% +1), last week's volume >115% of the recent average (+1).
-Score ≤1 none, 2 Light, 3-4 Standard, ≥5 Deep. A deload week is detected as volume ≤65% of the previous 3-week average.
+Score ≤1 none, 2 Light, 3-5 Standard, ≥6 Deep. A deload week is detected as volume ≤65% of the previous 3-week average.
 Needs at least 4 weeks of history; your usual block length is learned from your past deloads (default 6, clamped 4-8).
 
 ## Research basis and honest limits
@@ -102,8 +108,7 @@ This is not medical advice.
 
 ## Project layout
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: pure logic in `src/` (`deload.js`, `auto.js`, `series.js`,
-`chart.js`, `backtest.js`), UI in `index.html` + `styles.css` + `src/app.js`, `bin/` CLI, `worker/` proxy, `test/`.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: `index.html` is the hub, `deload/` is the tool (pure logic in `deload/src/`, UI in `deload/index.html` + `styles.css` + `src/app.js`), `shared/` holds the theme, `bin/` CLI, `worker/` proxy, `test/`.
 
 ## Built for Hevy Labs
 
