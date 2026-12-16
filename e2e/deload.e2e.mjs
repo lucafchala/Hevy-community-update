@@ -168,7 +168,7 @@ test('a wrong OAuth state is rejected and nothing connects', async () => {
 });
 
 test('Portuguese and dark mode render without overflow', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: 'dark', locale: 'pt-BR' });
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, colorScheme: 'dark', locale: 'pt-BR' });
   const p = await newPage(ctx, { lang: 'pt' });
   await p.goto(`${BASE}/deload/?demo`);
   await p.click('#toProgram'); await p.click('.choice[data-p="0"]');
