@@ -8,6 +8,11 @@ compatibility_date = "2026-01-01"
 # Cloudflare account; custom_domain = true creates the DNS record and certificate.
 routes = [{ pattern = "hevy.lucafchala.com", custom_domain = true }]
 
+# Builds dist/ before every deploy or version upload, so Workers Builds (Git integration) works with its default
+# commands and `npx wrangler deploy` can never ship a stale or missing dist/.
+[build]
+command = "npm run build"
+
 [assets]
 directory = "dist"
 binding = "ASSETS"

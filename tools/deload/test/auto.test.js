@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod, splitPeriods } from '../deload/src/auto.js';
-import { buildSeries } from '../deload/src/series.js';
-import { scopeWorkouts, RANGES } from '../deload/src/range.js';
-import { volumeChartSVG } from '../deload/src/chart.js';
+import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod, splitPeriods } from '../src/auto.js';
+import { buildSeries } from '../src/series.js';
+import { scopeWorkouts, RANGES } from '../src/range.js';
+import { volumeChartSVG } from '../src/chart.js';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z'); // Wednesday
 const monday = (weeksAgo) => Date.parse('2026-12-14T09:00:00Z') - weeksAgo * 7 * 86400000;
@@ -42,7 +42,7 @@ test('infers plate step and personal zones', () => {
   assert.equal(analyze(history(6, (a) => wk(a, 100, 3, 15)), NOW).zones.sq, 'high');
 });
 
-import { inferWeightSteps } from '../deload/src/auto.js';
+import { inferWeightSteps } from '../src/auto.js';
 test('per-exercise steps: barbell 2.5, cable stack falls back', () => {
   const w = [wk(1, 102.5, 3, 5, 'bb'), wk(2, 100, 3, 5, 'bb'), wk(1, 6.88, 3, 8, 'cable'), wk(2, 4.7, 3, 8, 'cable')];
   const s = inferWeightSteps(w);
