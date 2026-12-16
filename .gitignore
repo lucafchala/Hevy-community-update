@@ -7,3 +7,5 @@ workouts*.json
 dist/
 marketing/deload-video/work/frames/
 marketing/deload-video/work/music.wav
+marketing/deload-video/work/frames-*/
+marketing/deload-video/work/music-*.wav

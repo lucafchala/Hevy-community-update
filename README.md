@@ -1,18 +1,49 @@
 # Hevy tools
 
-Free, open-source tools built on your [Hevy](https://www.hevyapp.com) training data. They run in your browser, sign in with Hevy (OAuth) or a personal API key that is
-never stored, and every tool has a demo mode so you can try it without an account.
+**Free tools that turn your [Hevy](https://www.hevyapp.com) training log into answers.** They run in your browser, nothing is stored on a server, and every tool has a demo so you can try it without an account.
 
-**Live: https://hevy.lucafchala.com**
+[![Watch the 38-second demo](docs/media/deload-demo.gif)](marketing/deload-video/deload-vertical-en.mp4)
+
+<sub>Click the preview for the full video with narration (38 s). Also in Portuguese: [vídeo em português](marketing/deload-video/deload-vertical-pt.mp4).</sub>
+
+### 👉 Try it now: **[hevy.lucafchala.com/deload](https://hevy.lucafchala.com/deload/)** · no account? [open the demo](https://hevy.lucafchala.com/deload/?demo)
+
+## Deload Planner: should I deload, and how?
+
+A *deload* is a lighter training week that lets fatigue drop so you can keep progressing. Most people guess when to take one. This tool reads your Hevy history and tells you.
+
+1. **Connect** with Hevy (or try the demo).
+2. **Check.** It compares your history against *your own* usual training block, your falling strength and your rising effort, and says whether a deload is due, and why.
+3. **Pick a program.** Your Hevy folders and routines, or your recent workouts.
+4. **Get the plan.** Every set, before and after, as cards. Choose Light, Standard, Deep, or build a **Custom** profile (load, reps, sets, total volume). Save it back to Hevy in a "Deload" folder, or copy it.
+
+Heavy low-rep lifts keep their reps and only lose weight; higher-rep work loses weight and reps. A return week eases you back in. English and Português, kg and lb, works on a phone.
+
+> **Honest note.** The percentages are evidence-informed defaults, not a published protocol, and the tool never claims otherwise. Treat them as a starting point and adjust with the Custom profile. Not medical advice.
+
+### Your data
+
+- Sign in with Hevy (OAuth, scopes `read-workout` and `modify-routine`) or use a personal API key.
+- Your workouts are processed in your browser. **Nothing is stored on a server.** Tokens live only in the tab's session storage.
+- The only server code is a tiny [Cloudflare Worker](worker/index.js) that swaps the OAuth code for a token and forwards `/v1/*` to the Hevy API. It logs and stores nothing.
+- [Privacy](https://hevy.lucafchala.com/privacy/) · [Terms](https://hevy.lucafchala.com/terms/)
+
+## For developers and reviewers
+
+| | |
+|---|---|
+| **Hevy API use** | `GET /v1/workouts` (history), `GET /v1/routines` and `/v1/routine_folders` (programs), `POST /v1/routines` and `/v1/routine_folders` (save the deload into a "Deload" folder). OAuth 2 sign-in with the developer-portal app, plus API-key fallback. |
+| **Stack** | Zero-dependency static site (plain ES modules, no build step to develop), one Cloudflare Worker (static assets + OAuth code exchange + API proxy). Node 20+. |
+| **Tests** | 60+ unit tests (`node:test`), plus browser tests in headless Chromium with the Hevy API mocked (guided flow, custom profile, sign-in, OAuth redirect in another tab, mobile layout). Both run in CI. |
+| **Where to look** | [`tools/deload/src/deload.js`](tools/deload/src/deload.js) (plan engine), [`auto.js`](tools/deload/src/auto.js) (when to deload), [`programs.js`](tools/deload/src/programs.js) (grouping and volume), [`worker/index.js`](worker/index.js), [`e2e/`](e2e/deload.e2e.mjs). |
+| **Full tool docs** | [tools/deload/README.md](tools/deload/README.md): features, how the plan is computed, CLI, AI-agent skill. |
 
 ## Tools
 
-| Tool | What it does | Try it | Docs |
-|---|---|---|---|
-| **Deload Planner** | Tells you when a deload is due (from your own block length, strength trend and effort) and builds the deload, scaled to how many reps you normally do. | [hevy.lucafchala.com/deload](https://hevy.lucafchala.com/deload) | [tools/deload](tools/deload/README.md) |
-| _More coming_ | | | |
-
-[Launch video for the Deload Planner](marketing/deload-video/brag.mp4)
+| Tool | What it does | Try it |
+|---|---|---|
+| **Deload Planner** | Tells you when a deload is due and builds it, scaled to how many reps you normally do. | [hevy.lucafchala.com/deload](https://hevy.lucafchala.com/deload/) |
+| _More coming_ | | |
 
 ## Run it locally
 
@@ -74,7 +105,7 @@ The Worker's `/oauth/token` route swaps the one-time code for tokens (the secret
 
 ## Using your own Hevy data
 
-You need Hevy Pro for API access: https://developers.hevy.com/. Each tool's page has a **Hevy** tab: paste your key and connect. Your key stays in your browser tab.
+On the hosted site, **Connect with Hevy** is enough. To use a personal API key instead (Hevy Pro, https://developers.hevy.com/), open *Or use a personal API key* on the first step. Your key stays in your browser tab.
 
 ## Licence
 
