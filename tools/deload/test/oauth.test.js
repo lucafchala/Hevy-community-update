@@ -35,3 +35,15 @@ test('oauth: session expiry, refresh keeps the username, headers pick bearer ove
   assert.deepEqual(authHeaders(s, 'KEY'), { Authorization: 'Bearer a' });
   assert.deepEqual(authHeaders(null, 'KEY'), { 'api-key': 'KEY' });
 });
+
+import { rememberState, takeState, STATE_TTL_MS } from '../src/oauth.js';
+const fakeStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+test('state is remembered once, expires, and survives being read from another tab', () => {
+  const st = fakeStore();
+  rememberState(st, 'abc', 1000);
+  assert.equal(takeState(st, 2000), 'abc');
+  assert.equal(takeState(st, 2000), null); // one-time
+  rememberState(st, 'old', 1000);
+  assert.equal(takeState(st, 1000 + STATE_TTL_MS + 1), null); // expired
+  assert.equal(takeState(fakeStore()), null);
+});

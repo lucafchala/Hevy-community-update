@@ -37,3 +37,18 @@ export function mergeRefresh(prev, res, now = Date.now()) {
 }
 export const needsRefresh = (s, now = Date.now(), skewMs = 60_000) => !!s && now >= s.exp - skewMs;
 export const authHeaders = (session, apiKey) => (session ? { Authorization: `Bearer ${session.access}` } : { 'api-key': apiKey });
+
+// The sign-in "state" must survive the round trip even when the phone finishes it in another tab or browser window
+// (for example the Hevy app hands the redirect to the default browser). localStorage is shared between tabs; sessionStorage is not.
+// It is a one-time value that expires after 15 minutes. The tokens themselves still live only in sessionStorage.
+export const STATE_TTL_MS = 15 * 60 * 1000;
+export function rememberState(storage, state, now = Date.now()) {
+  storage.setItem(STATE_KEY, JSON.stringify({ state, exp: now + STATE_TTL_MS }));
+}
+/** Returns the remembered state (once) or null if missing or expired. */
+export function takeState(storage, now = Date.now()) {
+  let v = null;
+  try { v = JSON.parse(storage.getItem(STATE_KEY)); } catch { /* ignore */ }
+  storage.removeItem(STATE_KEY);
+  return v && typeof v.state === 'string' && v.exp > now ? v.state : null;
+}
