@@ -49,8 +49,23 @@
           </div>
 
           <div data-pane="api" class="stack" hidden>
-            <input type="password" id="key" data-i18n-ph="key_ph" autocomplete="off">
-            <button class="primary" id="loadApi" data-i18n="connect"></button>
+            <div id="oauthBox" class="stack" hidden>
+              <button class="primary" id="oauthConnect" data-i18n="connect_hevy"></button>
+              <p class="hint" data-i18n="oauth_hint"></p>
+            </div>
+            <div id="connectedBox" class="stack" hidden>
+              <p class="msg ok" id="connectedAs"></p>
+              <div class="btnrow">
+                <button id="reloadLive" data-i18n="reload_data"></button>
+                <button id="disconnect" data-i18n="disconnect"></button>
+              </div>
+            </div>
+            <details id="keyBox"><summary data-i18n="use_key"></summary>
+              <div class="stack" style="margin-top:8px">
+                <input type="password" id="key" data-i18n-ph="key_ph" autocomplete="off">
+                <button class="primary" id="loadApi" data-i18n="connect"></button>
+              </div>
+            </details>
             <details><summary data-i18n="conn_settings"></summary>
               <div class="stack" style="margin-top:8px">
                 <input type="text" id="proxy" data-i18n-ph="proxy_ph">

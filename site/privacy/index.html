@@ -37,25 +37,25 @@
 
   <h2>What data the tools use</h2>
   <ul>
-    <li><b>Your Hevy API key</b>, which you paste in yourself. It is held in your browser and sent only to Hevy, through our proxy, to authorise your requests.</li>
+    <li><b>Your Hevy sign-in.</b> With “Connect with Hevy”, you approve access on Hevy’s own screen and Hevy gives the tool an access token (valid for one hour) and a refresh token. They are kept in your browser tab only, in session storage, and are gone when you close the tab or press Disconnect. If you prefer, you can paste a personal Hevy API key instead; it is held in the page and never saved. Either way it is used only to ask Hevy for your data. We also receive your Hevy username to say who is connected.</li>
     <li><b>Your Hevy data</b>: workouts, exercises, sets, weights, reps, RPE and routines. It is fetched from Hevy and analysed in your browser to detect when you need a deload and to build the plan.</li>
     <li><b>Routines you choose to save.</b> If you press Save, the tool creates a routine folder and routines in your own Hevy account through the Hevy API. Nothing is created unless you ask.</li>
   </ul>
 
   <h2>What we store</h2>
   <p>Nothing on a server. We have no database, no user accounts and no analytics or advertising trackers, and we do not sell or share data.</p>
-  <p>Your browser keeps a few preferences in its local storage: language, units (kg/lb), the analysis time range and any items you mark. They never leave your device, and you can clear them in your browser settings.</p>
+  <p>Sign-in tokens live only in your browser tab’s session storage, never on a server. Your browser also keeps a few preferences in its local storage: language, units (kg/lb), the analysis time range and any items you mark. They never leave your device, and you can clear them in your browser settings.</p>
 
   <h2>The proxy</h2>
-  <p>Browsers cannot call the Hevy API directly, so requests go through a small Cloudflare Worker at <code>/v1/*</code> that forwards them to <code>api.hevyapp.com</code> and returns the answer. It does not log, keep or inspect your key or your data. As with any website, Cloudflare, which hosts the site, may process standard connection data such as IP address for delivery and security, under <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">its own privacy policy</a>.</p>
+  <p>Browsers cannot call the Hevy API directly, so requests go through a small Cloudflare Worker at <code>/v1/*</code> that forwards them to <code>api.hevyapp.com</code> and returns the answer. During sign-in, the same Worker swaps Hevy’s one-time code for tokens using the app’s client secret, which is kept as a Cloudflare secret and is never sent to your browser. It does not log, keep or inspect your tokens, key or data. As with any website, Cloudflare, which hosts the site, may process standard connection data such as IP address for delivery and security, under <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">its own privacy policy</a>.</p>
 
   <h2>Third parties</h2>
   <p>Your data goes to Hevy (under <a href="https://www.hevyapp.com/privacy-policy/" rel="noopener">Hevy's privacy policy</a>) and passes through Cloudflare as described above. Nothing else.</p>
 
   <h2>Your control</h2>
   <ul>
-    <li>Stop using the tool and close the tab, and the key and data in the page are gone.</li>
-    <li>Revoke or regenerate your API key in your Hevy account at any time.</li>
+    <li>Press Disconnect or close the tab, and the tokens and data in the page are gone.</li>
+    <li>Revoke the app’s access from your Hevy account, or regenerate your API key, at any time.</li>
     <li>Delete any routines the tool created from inside Hevy.</li>
     <li>Clear the site's local storage in your browser to remove saved preferences.</li>
   </ul>

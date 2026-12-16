@@ -1,6 +1,6 @@
 # Hevy tools
 
-Free, open-source tools built on your [Hevy](https://www.hevyapp.com) training data. They run in your browser, your API key is
+Free, open-source tools built on your [Hevy](https://www.hevyapp.com) training data. They run in your browser, sign in with Hevy (OAuth) or a personal API key that is
 never stored, and every tool has a demo mode so you can try it without an account.
 
 **Live: https://hevy.lucafchala.com**
@@ -59,7 +59,17 @@ npm run deploy        # builds dist/ and deploys; the domain is set in wrangler.
 The domain must be a zone in your Cloudflare account; `custom_domain = true` creates the DNS record and certificate. Local preview of the exact deployment: `npm run worker:dev`.
 To deploy from the browser instead, connect the repo under the Worker's Settings, Builds. An agent can also do it: [docs/COWORK_DEPLOY_PROMPT.md](docs/COWORK_DEPLOY_PROMPT.md).
 
-The proxy only forwards `/v1/*` with your `api-key` header; it stores and logs nothing.
+The proxy only forwards `/v1/*` with your `api-key` or `Authorization` header; it stores and logs nothing.
+
+### "Connect with Hevy" (OAuth)
+
+Create an app at [developers.hevy.com](https://developers.hevy.com) with scopes `read-workout` and `modify-routine` and the redirect URI `https://<your-domain>/deload/` (exact match). Put its **client ID** in `wrangler.toml` (`HEVY_CLIENT_ID`, it is public) and store the **client secret** as a Worker secret, never in the repo or a chat:
+
+```
+npx wrangler secret put HEVY_CLIENT_SECRET
+```
+
+The Worker's `/oauth/token` route swaps the one-time code for tokens (the secret never reaches the browser); tokens live in the tab's session storage. Without the secret the button is hidden and the API-key and paste options still work.
 
 ## Using your own Hevy data
 

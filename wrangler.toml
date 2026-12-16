@@ -17,8 +17,12 @@ command = "npm run build"
 directory = "dist"
 binding = "ASSETS"
 # Serve assets first for non-/v1 paths; the Worker handles /v1/* and /healthz.
-run_worker_first = ["/v1/*", "/healthz"]
+run_worker_first = ["/v1/*", "/oauth/*", "/healthz"]
+
+[vars]
+# Public OAuth client id of the Hevy developer-portal app. The client SECRET is not here: set it with
+#   npx wrangler secret put HEVY_CLIENT_SECRET
+HEVY_CLIENT_ID = "207b30b2cdfba9c6df58918f50172ac2"
 
 # Only needed if the site is hosted elsewhere and this Worker is just the proxy:
-# [vars]
 # ALLOWED_ORIGIN = "https://your-site.example"
