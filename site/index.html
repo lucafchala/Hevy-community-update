@@ -8,34 +8,29 @@
 <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/shared/apple-touch-icon.png">
-<meta name="theme-color" content="#2f6bff">
+<meta name="theme-color" content="#1d4ed8">
 <link rel="stylesheet" href="/shared/theme.css">
 <style>
-  .wrap { max-width:960px; margin:0 auto; padding:22px 20px 56px; }
-  nav { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:56px; }
+  .wrap { max-width:760px; margin:0 auto; padding:22px 20px 48px; }
+  nav { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:64px; }
   .brand { font-weight:700; letter-spacing:-.01em; color:var(--fg); text-decoration:none; }
-  .src { display:inline-flex; gap:8px; align-items:center; min-height:44px; padding:0 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--fg); text-decoration:none; font-weight:600; font-size:14px; }
-  .src:hover { border-color:var(--acc); }
+  .src { display:inline-flex; gap:8px; align-items:center; min-height:44px; padding:0 14px; border-radius:99px; color:var(--mut); text-decoration:none; font-weight:600; font-size:14px; }
+  .src:hover { color:var(--acc); }
   .src svg { width:18px; height:18px; fill:currentColor; }
-  h1 { font-size:clamp(30px, 6vw, 46px); line-height:1.1; letter-spacing:-.03em; margin:0 0 14px; max-width:700px; }
-  .lead { font-size:18px; color:var(--mut); max-width:640px; margin:0 0 20px; }
-  .facts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 44px; padding:0; list-style:none; }
-  .facts li { font-size:13px; padding:5px 12px; border-radius:99px; background:var(--acc-soft); color:var(--acc); font-weight:600; }
-  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:var(--mut); margin:0 0 14px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px; }
-  .tool { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px; display:flex; flex-direction:column; gap:10px; }
-  .tool h3 { margin:0; font-size:19px; letter-spacing:-.01em; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  h1 { font-size:clamp(34px, 8vw, 56px); line-height:1.05; letter-spacing:-.035em; margin:0 0 14px; }
+  .lead { font-size:19px; color:var(--mut); max-width:520px; margin:0 0 40px; }
+  .tool { background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:24px; display:grid; gap:10px; border:1px solid var(--line); }
+  .tool + .tool { margin-top:14px; }
+  .tool h2 { margin:0; font-size:22px; letter-spacing:-.02em; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .tool p { margin:0; color:var(--mut); }
-  .tool ul { margin:0; padding-left:18px; color:var(--mut); font-size:14px; }
-  .chip { font-size:11px; font-weight:700; padding:2px 9px; border-radius:99px; background:var(--ok-soft); color:var(--ok); }
-  .chip.soon { background:var(--bg); color:var(--mut); border:1px solid var(--line); }
-  .actions { display:flex; gap:10px; margin-top:auto; padding-top:8px; flex-wrap:wrap; }
-  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); text-decoration:none; font-weight:600; font-size:14px; }
+  .chip { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; background:var(--ok-soft); color:var(--ok); }
+  .chip.soon { background:var(--bg); color:var(--mut); }
+  .actions { display:flex; gap:10px; padding-top:8px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:0 20px; border-radius:99px; border:1px solid var(--line-strong); background:transparent; color:var(--fg); text-decoration:none; font-weight:600; font-size:15px; }
   .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
-  .tool.placeholder { border-style:dashed; background:transparent; }
-  .how { margin-top:44px; display:grid; gap:12px; color:var(--mut); }
-  .how b { color:var(--fg); }
-  footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; display:flex; flex-wrap:wrap; gap:6px 18px; }
+  .tool.soon-card { box-shadow:none; background:transparent; border-style:dashed; }
+  footer { margin-top:40px; color:var(--mut); font-size:13px; display:flex; flex-wrap:wrap; gap:6px 18px; }
+  footer a { color:var(--mut); }
 </style>
 </head>
 <body>
@@ -49,52 +44,28 @@
   </nav>
 
   <main>
-    <h1>Turn your Hevy training data into decisions.</h1>
-    <p class="lead">Hevy logs everything you lift. These small tools read that data through the public Hevy API and answer practical questions, like <em>do I need a deload, and what should it look like?</em></p>
-    <ul class="facts">
-      <li>Free</li><li>Open source (MIT)</li><li>Runs in your browser</li><li>Your API key is never stored</li><li>Demo mode, no account needed</li>
-    </ul>
+    <h1>Hevy tools</h1>
+    <p class="lead">Small, free tools that turn your Hevy training data into decisions.</p>
 
-    <h2>Tools</h2>
-    <div class="cards">
-      <article class="tool">
-        <h3>Deload Planner <span class="chip">Live</span></h3>
-        <p>Know when to deload and how. It reads your history, tells you whether a deload is due and why, then builds one that fits how you train.</p>
-        <ul>
-          <li>Auto-recommendation from block length, strength trend and effort (RPE)</li>
-          <li>Low-rep lifts lose only weight; higher-rep lifts lose weight and reps</li>
-          <li>Deload and return-to-normal weeks, saved straight to Hevy</li>
-        </ul>
-        <div class="actions">
-          <a class="btn primary" href="/deload/">Open tool</a>
-          <a class="btn" href="https://github.com/lucafchala/Hevy-community-update/tree/main/tools/deload" target="_blank" rel="noopener">Source</a>
-        </div>
-      </article>
+    <article class="tool">
+      <h2>Deload Planner <span class="chip">Live</span></h2>
+      <p>Find out if you need a deload, then save it to Hevy.</p>
+      <div class="actions">
+        <a class="btn primary" href="/deload/">Open</a>
+        <a class="btn" href="/deload/?demo">Try the demo</a>
+      </div>
+    </article>
 
-      <article class="tool placeholder">
-        <h3>More tools <span class="chip soon">Coming</span></h3>
-        <p>More tools built on the same data will show up here. Each one gets its own page and its own source folder in the same repository.</p>
-        <div class="actions">
-          <a class="btn" href="https://github.com/lucafchala/Hevy-community-update" target="_blank" rel="noopener">Follow on GitHub</a>
-        </div>
-      </article>
-    </div>
-
-    <section class="how">
-      <h2 style="margin:0">Try it in a minute</h2>
-      <div><b>1. Demo, no account.</b> <a href="/deload/?demo">Open the Deload Planner with sample data</a> and see the verdict, the chart and the plan.</div>
-      <div><b>2. Your own data.</b> In the tool, open the Hevy tab and press <b>Connect with Hevy</b>. You approve access on Hevy's own screen (no Hevy Pro needed). A personal API key from <a href="https://developers.hevy.com/" target="_blank" rel="noopener">developers.hevy.com</a> also works with Hevy Pro.</div>
-      <div><b>3. Save it.</b> Pick a deload and press <b>Save to Hevy</b>: the routines appear in a "Deload" folder in your Hevy app.</div>
-      <div><b>4. Read the code.</b> Everything is in the open, including the small proxy that talks to Hevy for you. Your data is used in your browser and never stored on a server.</div>
-    </section>
+    <article class="tool soon-card">
+      <h2>More tools <span class="chip soon">Soon</span></h2>
+    </article>
   </main>
 
   <footer>
-    <a href="https://github.com/lucafchala/Hevy-community-update" target="_blank" rel="noopener">Source on GitHub</a>
-    <a href="https://github.com/lucafchala/Hevy-community-update/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
+    <a href="https://github.com/lucafchala/Hevy-community-update" target="_blank" rel="noopener">Open source (MIT)</a>
     <a href="/privacy/">Privacy</a>
     <a href="/terms/">Terms</a>
-    <span>Built for Hevy Labs. An independent community project, not affiliated with or endorsed by Hevy.</span>
+    <span>Independent project, not affiliated with Hevy.</span>
   </footer>
 </div>
 </body>
