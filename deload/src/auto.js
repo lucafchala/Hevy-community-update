@@ -74,12 +74,22 @@ export function currentPeriod(weeks, minBreak = 3) {
  */
 export function detectDeloads(weeks, marks = {}) {
   const add = new Set(marks.add ?? []), remove = new Set(marks.remove ?? []);
-  const idx = [];
+  const idx = [], flagged = new Set();
   weeks.forEach((w, i) => {
     if (remove.has(w.start)) return;
     let hit = add.has(w.start) || (w.sessions > 0 && w.labelled / w.sessions >= 0.5);
-    if (!hit && i >= 3) { const prev = mean(weeks.slice(i - 3, i).map((x) => x.volume)); hit = prev > 0 && w.volume <= 0.65 * prev; }
-    if (hit) idx.push(i);
+    if (!hit) {
+      // baseline = median volume of the last 4 *loading* weeks (trained, not already a deload), so an earlier
+      // deload or week off does not drag it down
+      const base = median(weeks.slice(0, i).filter((x, j) => x.sessions > 0 && !flagged.has(j)).slice(-4).map((x) => x.volume));
+      if (base > 0 && weeks.slice(0, i).filter((x) => x.sessions > 0).length >= 3 && w.volume <= 0.65 * base) {
+        // a deload is a dip you come back from: volume is back to >=75% of baseline within 3 weeks.
+        // A drop that never recovers is a layoff, not a deload. With <3 weeks after it we cannot tell yet, so count it.
+        const after = weeks.slice(i + 1, i + 4);
+        hit = after.length < 3 || after.some((x) => x.volume >= 0.75 * base);
+      }
+    }
+    if (hit) { idx.push(i); flagged.add(i); }
   });
   return idx;
 }
@@ -147,7 +157,8 @@ export function analyze(workouts, now = Date.now(), opts = {}) {
   const isDeload = new Set(deloads);
   const lastDeload = deloads.length ? deloads[deloads.length - 1] : -1;
   const weeksSince = full.length - 1 - lastDeload; // loading weeks since (or since start)
-  const gaps = deloads.slice(1).map((d, i) => d - deloads[i]);
+  // usual block = median of your last few block lengths (gaps under 3 weeks are clusters of marks / consecutive off weeks)
+  const gaps = deloads.slice(1).map((d, i) => d - deloads[i]).filter((g) => g >= 3).slice(-4);
   const typical = Math.min(8, Math.max(4, Math.round(median(gaps) ?? 6)));
   const trained = full.slice(lastDeload + 1).filter((w) => w.sessions > 0).length;
 
@@ -160,8 +171,10 @@ export function analyze(workouts, now = Date.now(), opts = {}) {
   const loading = full.filter((_, i) => !isDeload.has(i)).slice(-6);
   const recent = loading.slice(-3), before = loading.slice(-6, -3);
 
+  // noise guard: a lift only counts if it was trained in at least 2 different weeks of each window
+  const freq = (ws, id) => ws.filter((w) => w.e1rm.has(id)).length;
   const a = best(recent), b = best(before);
-  const shared = [...a.keys()].filter((id) => b.has(id));
+  const shared = [...a.keys()].filter((id) => b.has(id) && freq(recent, id) >= 2 && freq(before, id) >= 2);
   if (shared.length >= 3) {
     const down = shared.filter((id) => a.get(id) < 0.98 * b.get(id)).length, share = down / shared.length;
     if (share >= 0.4) { score += 2; why('strength_down', { down, total: shared.length }, `Estimated strength is down on ${down} of ${shared.length} lifts.`); }
@@ -178,7 +191,8 @@ export function analyze(workouts, now = Date.now(), opts = {}) {
   }
 
   const lastVol = full[full.length - 1].volume;
-  const base = mean(full.slice(-5, -1).map((w) => w.volume));
+  const prior = full.slice(0, -1).filter((w, j) => w.sessions > 0 && !isDeload.has(j)).slice(-4);
+  const base = prior.length >= 3 ? mean(prior.map((w) => w.volume)) : 0;
   if (!isDeload.has(full.length - 1) && base > 0 && lastVol > 1.15 * base) { const pct = Math.round((lastVol / base - 1) * 100); score += 1; why('volume_ramp', { pct }, `Last week's volume was ${pct}% above your recent average.`); }
 
   const preset = score <= 1 ? null : score <= 2 ? 'light' : score <= 5 ? 'standard' : 'deep';

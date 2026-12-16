@@ -30,7 +30,7 @@ then turns any routine into a deload whose cuts depend on how many reps you norm
 
 ```
 npm start          # http://localhost:8000, demo data loads automatically
-npm test           # 32 unit tests
+npm test           # 39 unit tests
 ```
 
 No dependencies, no build step. Node 20+. Static files, so it also works on GitHub Pages (Settings, Pages, branch root).
@@ -86,7 +86,7 @@ exercises are left alone.
 
 **Auto-deload score** (heuristic): block length reached (+2, or +1 one week early, +1 more past 8 weeks), strength down on
 ≥40% of lifts over the last 3 weeks vs the 3 before (+2; ≥25% +1), last week's volume >115% of the recent average (+1).
-Score ≤1 none, 2 Light, 3-5 Standard, ≥6 Deep. A deload week is detected as volume ≤65% of the previous 3-week average.
+Score ≤1 none, 2 Light, 3-5 Standard, ≥6 Deep. A deload week is detected from your labels/marks, or as volume ≤65% of the median of your last 4 loading weeks, but only if volume comes back (≥75%) within 3 weeks; a drop that never recovers is a layoff, not a deload. A lift only counts for the strength signal if it was trained in at least 2 weeks of each comparison window. The block length is the median of your last few blocks. History before a break of 3+ empty weeks is ignored, and you choose how far back to analyse (1, 3, 6, 12, 24, 36 months or all time; default 6).
 Needs at least 4 weeks of history; your usual block length is learned from your past deloads (default 6, clamped 4-8).
 
 ## Research basis and honest limits
