@@ -165,7 +165,8 @@ async function loadLive() {
   try {
     say(t('st_conn'));
     const [workouts, routines, folders] = await Promise.all([
-      pages('/v1/workouts', 'workouts', 12), pages('/v1/routines', 'routines', 3),
+      pages('/v1/workouts', 'workouts', 12),
+      pages('/v1/routines', 'routines', 3).catch(() => []), // without routine access the tool still works from recent workouts
       pages('/v1/routine_folders', 'routine_folders', 3).catch(() => []), // names are optional: routines still group by folder id
     ]);
     S.live = true; S.pasted = false; busy(false); say('');
