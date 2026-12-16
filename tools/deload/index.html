@@ -13,6 +13,13 @@
 <link rel="stylesheet" href="/deload/styles.css">
 </head>
 <body>
+<dialog id="langDialog" aria-labelledby="langTitle">
+  <h2 id="langTitle">Choose your language · Escolha o idioma</h2>
+  <div class="langs">
+    <button type="button" data-lang="en"><svg viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#fff"/><g fill="#b22234"><rect width="24" height="2.3"/><rect y="4.6" width="24" height="2.3"/><rect y="9.2" width="24" height="2.3"/><rect y="13.7" width="24" height="2.3"/></g><rect width="10.5" height="9.2" fill="#3c3b6e"/></svg><span>English</span></button>
+    <button type="button" data-lang="pt"><svg viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#009c3b"/><path d="M12 2l9 6-9 6-9-6z" fill="#ffdf00"/><circle cx="12" cy="8" r="3.2" fill="#002776"/></svg><span>Português</span></button>
+  </div>
+</dialog>
 <div class="wrap">
   <div class="topbar">
     <nav class="crumbs">
@@ -115,6 +122,8 @@
           <label><span><span data-i18n="cut_load"></span> <b id="vLoad"></b></span><input type="range" id="cLoad" min="0" max="30" step="1"></label>
           <label><span><span data-i18n="cut_reps"></span> <b id="vReps"></b></span><input type="range" id="cReps" min="0" max="50" step="5"></label>
           <label><span><span data-i18n="cut_sets"></span> <b id="vSets"></b></span><input type="range" id="cSets" min="0" max="70" step="5"></label>
+          <label class="check"><input type="checkbox" id="cZones"> <span data-i18n="cut_by_zone"></span></label>
+          <div id="zoneBox" class="zones" hidden></div>
         </div>
         <details class="fine"><summary data-i18n="fine_tune"></summary>
           <div class="opts">

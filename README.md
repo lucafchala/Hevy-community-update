@@ -20,6 +20,7 @@ never stored, and every tool has a demo mode so you can try it without an accoun
 npm start          # http://localhost:8000 (hub at /, tools at /<tool>/); demo data loads automatically
 npm test           # unit tests for every tool and the proxy
 npm run check      # syntax + HTML references + tests (what CI runs)
+npm run e2e        # browser tests (headless Chromium, Hevy API mocked); first: npx playwright install chromium
 ```
 
 No dependencies for the site itself (plain ES modules, no build step to develop), Node 20+. `wrangler` is the only dev dependency, for deploying.

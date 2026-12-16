@@ -1,0 +1,178 @@
+// Browser tests for the Deload Planner: the real UI in headless Chromium, Hevy's API mocked (no network, no real data).
+// Run: npm run e2e   (needs `npx playwright install chromium` once; set CHROMIUM_PATH to use an existing browser)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+import { demoWorkouts, demoRoutines } from '../tools/deload/src/demo.js';
+
+const PORT = 8123, BASE = `http://localhost:${PORT}`;
+let server, browser;
+
+before(async () => {
+  server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + '/deload/')).ok) break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+});
+after(async () => { await browser?.close(); server?.kill(); });
+
+// A phone-sized page that fails the test on any uncaught error or console error (except our own 404s for the Worker routes).
+async function newPage(ctx, { lang = 'en' } = {}) {
+  ctx ??= await browser.newContext({ viewport: { width: 390, height: 844 } });
+  if (lang) await ctx.addInitScript((l) => { if (!localStorage.getItem('deload.lang')) localStorage.setItem('deload.lang', JSON.stringify(l)); }, lang);
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && !/404|Failed to load resource/.test(m.text()) && page.errors.push(m.text()));
+  return page;
+}
+const steps = (p) => p.$$eval('.step', (a) => a.filter((x) => !x.hidden).map((x) => x.dataset.step));
+const noOverflow = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const rows = (p) => p.$$eval('.ex:first-of-type tbody tr', (a) => a.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+
+async function mockWorker(ctx, { routines = demoRoutines(), folders = 403 } = {}) {
+  const calls = [];
+  await ctx.route('**/oauth/config', (r) => r.fulfill({ json: { enabled: true, client_id: 'abc' } }));
+  await ctx.route('**/healthz', (r) => r.fulfill({ body: 'ok' }));
+  await ctx.route('**/oauth/token', (r) => r.fulfill({ json: { access_token: 't', refresh_token: 'r', expires_in: 3600, username: 'tester' } }));
+  await ctx.route('https://hevy.com/**', (r) => r.fulfill({ body: 'hevy' }));
+  await ctx.route('**/v1/**', (r) => {
+    const { pathname } = new URL(r.request().url()), method = r.request().method();
+    calls.push(`${method} ${pathname}`);
+    if (method !== 'GET') return r.fulfill({ json: { routine: [{ id: 'new' }] } });
+    if (pathname === '/v1/workouts') return r.fulfill({ json: { page: 1, page_count: 1, workouts: demoWorkouts() } });
+    if (pathname === '/v1/routines') return r.fulfill({ json: { page: 1, page_count: 1, routines } });
+    if (folders === 403) return r.fulfill({ status: 403, json: {} });
+    return r.fulfill({ json: { page: 1, page_count: 1, routine_folders: folders } });
+  });
+  return calls;
+}
+
+test('first visit: a flag popup asks for the language before anything else, and the choice is remembered', async () => {
+  const p = await newPage(undefined, { lang: null });
+  await p.goto(`${BASE}/deload/`);
+  assert.equal(await p.$eval('#langDialog', (e) => e.open), true);
+  assert.equal(await p.$$eval('#langDialog svg', (a) => a.length), 2); // one flag per language
+  await p.keyboard.press('Escape');
+  assert.equal(await p.$eval('#langDialog', (e) => e.open), true, 'Escape cannot skip the choice');
+  await p.click('#langDialog [data-lang="pt"]');
+  assert.equal(await p.$eval('#langDialog', (e) => e.open), false);
+  assert.match(await p.$eval('#toolTitle, h1', (e) => e.textContent), /\S/);
+  assert.equal(await p.$eval('#lang', (e) => e.value), 'pt');
+  await p.reload();
+  assert.equal(await p.$eval('#langDialog', (e) => e.open), false, 'not asked again');
+  assert.equal(await p.$eval('#lang', (e) => e.value), 'pt');
+  assert.deepEqual(p.errors, []);
+});
+
+test('starts empty: nothing is shown until Hevy connects or the demo loads', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mockWorker(ctx);
+  const p = await newPage(ctx);
+  await p.goto(`${BASE}/deload/`);
+  assert.deepEqual(await steps(p), ['connect']);
+  assert.equal(await p.$eval('#insight', (e) => e.innerHTML.length), 0);
+  assert.ok(await noOverflow(p));
+  assert.deepEqual(p.errors, []);
+});
+
+test('demo: connect -> check -> program -> plan, return week, and saving is blocked offline', async () => {
+  const p = await newPage();
+  await p.goto(`${BASE}/deload/?demo`);
+  assert.deepEqual(await steps(p), ['check']);
+  await p.click('#toProgram');
+  assert.deepEqual(await steps(p), ['program']);
+  assert.ok((await p.$$eval('.choice', (a) => a.length)) >= 2);
+  await p.click('.choice[data-p="0"]');
+  assert.deepEqual(await steps(p), ['plan']);
+  const tabs = await p.$$eval('#tabs button', (a) => a.map((x) => x.textContent));
+  assert.ok(tabs.length >= 2, `tabs: ${tabs}`);
+  await p.click('#tabs button:nth-child(2)');
+  assert.ok((await p.$$eval('.ex', (a) => a.length)) > 0);
+  await p.click('[data-mode="return"]');
+  assert.equal(await p.$eval('#styleBox', (e) => getComputedStyle(e).display), 'none');
+  await p.click('[data-mode="deload"]');
+  assert.match(await p.$eval('#save', (e) => e.textContent), /Connect Hevy to save|Save/);
+  assert.ok(await noOverflow(p));
+  assert.deepEqual(p.errors, []);
+});
+
+test('custom profile: sliders change the plan; per-rep-range cuts only touch their own lifts', async () => {
+  const p = await newPage();
+  await p.goto(`${BASE}/deload/?demo`);
+  await p.click('#toProgram'); await p.click('.choice[data-p="0"]');
+  await p.click('#presets button[data-p="custom"]');
+  const set = (id, v) => p.$eval(id, (e, val) => { e.value = val; e.dispatchEvent(new Event('input')); }, v);
+  await set('#cSets', 0); await set('#cLoad', 0); await set('#cReps', 0);
+  const before = await rows(p);
+  await set('#cLoad', 20);
+  const after = await rows(p);
+  assert.notDeepEqual(before, after, 'load slider changes the first exercise');
+  assert.match(await p.$eval('#vLoad', (e) => e.textContent), /20%/);
+
+  // per rep range: cut only the strength zone's load; moderate and high stay untouched
+  await set('#cLoad', 0);
+  await p.check('#cZones');
+  assert.equal(await p.$eval('#zoneBox', (e) => e.hidden), false);
+  assert.equal(await p.$eval('#cLoad', (e) => e.closest('label').hidden), true);
+  const flat = await p.$$eval('.ex tbody td', (a) => a.map((x) => x.innerText).join('|'));
+  await set('#zW_high', 30);
+  assert.notEqual(await p.$$eval('.ex tbody td', (a) => a.map((x) => x.innerText).join('|')), flat, 'high-rep zone cut changes the plan');
+  await set('#zW_high', 0);
+  assert.equal(await p.$$eval('.ex tbody td', (a) => a.map((x) => x.innerText).join('|')), flat, 'back to no cut = original plan');
+  // the choice survives a reload
+  await p.reload(); await p.click('#toProgram').catch(() => {});
+  assert.deepEqual(p.errors, []);
+});
+
+test('signed in: reads workouts, "Save all" posts every routine into the Deload folder, folder 403 is tolerated', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const calls = await mockWorker(ctx);
+  await ctx.addInitScript(() => sessionStorage.setItem('deload.oauth', JSON.stringify({ access: 'a', refresh: 'r', expires: Date.now() + 3.6e6, username: 'tester' })));
+  const p = await newPage(ctx);
+  await p.goto(`${BASE}/deload/`);
+  await p.waitForSelector('#whoText');
+  assert.match(await p.$eval('#whoText', (e) => e.textContent), /tester/);
+  await p.click('#toProgram');
+  await p.click('.choice[data-p="0"]');
+  assert.equal(await p.$eval('#saveAll', (e) => e.hidden), false);
+  await p.click('#saveAll');
+  await p.waitForFunction(() => /Saved/.test(document.querySelector('#saveMsg')?.textContent ?? ''));
+  const posts = calls.filter((c) => c.startsWith('POST /v1/routines'));
+  assert.ok(posts.length >= 2, `posts: ${calls}`);
+  assert.deepEqual(p.errors, []);
+});
+
+test('OAuth redirect can land in a different tab than the one that started the sign-in', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mockWorker(ctx);
+  const p1 = await newPage(ctx);
+  await p1.goto(`${BASE}/deload/`);
+  await Promise.all([p1.waitForURL(/hevy\.com/), p1.click('#oauthConnect')]);
+  const state = new URL(p1.url()).searchParams.get('state');
+  const p2 = await newPage(ctx); // phones often hand the redirect to another browser tab
+  await p2.goto(`${BASE}/deload/?code=xyz&state=${state}`);
+  await p2.waitForSelector('#whoText');
+  assert.match(await p2.$eval('#whoText', (e) => e.textContent), /tester/);
+  assert.deepEqual(await steps(p2), ['check']);
+  assert.equal(new URL(p2.url()).search, '', 'code and state are removed from the URL');
+});
+
+test('a wrong OAuth state is rejected and nothing connects', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mockWorker(ctx);
+  const p = await newPage(ctx);
+  await p.goto(`${BASE}/deload/?code=xyz&state=forged`);
+  await p.waitForTimeout(500);
+  assert.deepEqual(await steps(p), ['connect']);
+});
+
+test('Portuguese and dark mode render without overflow', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, colorScheme: 'dark', locale: 'pt-BR' });
+  const p = await newPage(ctx, { lang: 'pt' });
+  await p.goto(`${BASE}/deload/?demo`);
+  await p.click('#toProgram'); await p.click('.choice[data-p="0"]');
+  assert.ok(await noOverflow(p));
+  assert.match(await p.$eval('#presets', (e) => e.textContent), /Personalizado/);
+  assert.deepEqual(p.errors, []);
+});

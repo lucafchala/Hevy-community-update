@@ -123,3 +123,16 @@ test('custom profile: the user picks load, reps and set cuts for every lift', ()
   const c = customPreset({ weight: 0.1, reps: 5, sets: NaN }); // out of range values are clamped
   assert.deepEqual([c.strength.weight, c.strength.reps, c.sets], [0.5, 1, 0.67]);
 });
+
+test('custom profile can cut each rep range differently', () => {
+  const ex = [
+    { exercise_template_id: 'a', title: 'Heavy', sets: [{ type: 'normal', weight_kg: 100, reps: 5 }, { type: 'normal', weight_kg: 100, reps: 5 }] },
+    { exercise_template_id: 'b', title: 'Light', sets: [{ type: 'normal', weight_kg: 20, reps: 15 }, { type: 'normal', weight_kg: 20, reps: 15 }] },
+  ];
+  const custom = { weight: 1, reps: 1, sets: 1, zones: { strength: { weight: 0.8, reps: 1 }, high: { weight: 1, reps: 0.6 } } };
+  const out = deloadExercises(ex, { custom, weightStep: 2.5 });
+  assert.deepEqual(out[0].sets.map((s) => [s.weight_kg, s.reps]), [[80, 5], [80, 5]]); // strength zone: load only
+  assert.deepEqual(out[1].sets.map((s) => [s.weight_kg, s.reps]), [[20, 9], [20, 9]]); // high-rep zone: reps only
+  const c = customPreset({ weight: 0.9, reps: 0.9, zones: { moderate: { weight: 0.1 } } }); // missing/out-of-range fall back
+  assert.deepEqual([c.strength.weight, c.moderate.weight, c.moderate.reps], [0.9, 0.5, 0.9]);
+});
