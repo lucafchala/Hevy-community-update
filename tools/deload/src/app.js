@@ -9,7 +9,7 @@ import { backtest } from './backtest.js';
 import { demoWorkouts, demoRoutines, demoFolders } from './demo.js';
 import { cardModel, drawCard } from './card.js';
 import { fmtWeight, stepChoices } from './units.js';
-import { groupPrograms, setsText, exerciseDelta } from './programs.js';
+import { groupPrograms, repsText, exerciseDelta } from './programs.js';
 import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, authHeaders, SESSION_KEY, STATE_KEY } from './oauth.js';
 import { t, setLang, getLang, detectLang, LANGS, reasonText } from './i18n.js';
 
@@ -33,6 +33,9 @@ const shortDate = (ms) => new Intl.DateTimeFormat(getLang(), { month: 'short', d
 const say = (text, cls = '') => { $('status').className = 'msg ' + cls; $('status').textContent = text; };
 const presetName = (k) => t(`preset_${k}`);
 const fmtW = (kg) => (kg == null ? 'BW' : `${fmtWeight(kg, S.unit)} ${S.unit}`);
+const cell = (x) => `${x.weight_kg == null ? 'BW' : fmtWeight(x.weight_kg, S.unit)} × ${repsText({ reps: x.reps ?? null, rep_range: x.rep_range ?? null })}`;
+const initials = (n) => n.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+const hue = (n) => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const signed = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 
 // ---------- static text, language, units ----------
@@ -347,9 +350,11 @@ function renderPlan() {
       d.weightPct ? t('chip_weight', { p: signed(d.weightPct) + '%' }) : '',
       d.sets ? t('chip_sets', { n: Math.abs(d.sets), d: signed(d.sets) }) : '',
     ].filter(Boolean).map((c) => `<span class="chip">${esc(c)}</span>`).join('');
-    return `<article class="ex"><header><h4>${esc(e.title ?? e.exercise_template_id)}</h4><span class="zone">${zone}</span></header>
-      <div class="ba before"><span class="lbl">${t('th_before')}</span><span>${esc(setsText(before, fmtW))}</span></div>
-      <div class="ba after"><span class="lbl">${t('th_after')}</span><span class="v">${esc(setsText(e.sets, fmtW))}</span></div>
+    const rows = before.map((b0, k) => ({ b: b0, a: e.sets[k], label: b0.type === 'warmup' ? 'W' : String(before.slice(0, k + 1).filter((x) => x.type !== 'warmup').length) }));
+    return `<article class="ex"><header><span class="av" style="--h:${hue(e.title ?? '')}" aria-hidden="true">${esc(initials(e.title ?? ''))}</span>
+        <div class="exh"><h4>${esc(e.title ?? e.exercise_template_id)}</h4><span class="zone">${zone}</span></div></header>
+      <table class="sets"><thead><tr><th>${t('th_set')}</th><th>${t('th_before')}</th><th>${t('th_after')} (${S.unit} × ${t('reps')})</th></tr></thead><tbody>${rows.map((r) =>
+        `<tr><td class="n ${r.b.type === 'warmup' ? 'w' : ''}">${r.label}</td><td class="b">${cell(r.b)}</td><td class="a ${r.a ? '' : 'gone'}">${r.a ? cell(r.a) : t('set_removed')}</td></tr>`).join('')}</tbody></table>
       ${chips ? `<div class="chips">${chips}</div>` : ''}</article>`;
   }).join('');
 }
