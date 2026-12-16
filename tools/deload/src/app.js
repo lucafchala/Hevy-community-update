@@ -73,7 +73,7 @@ function setData(workouts, routines = []) {
 const templateLabel = (x) => `${t(x.kind === 'routine' ? 'kind_routine' : 'kind_workout')}: ${x.title}${x.date ? ' · ' + shortDate(x.date) : ''}`;
 $('template').onchange = () => { S.routine = S.templates[$('template').value]; renderPlan(); };
 
-$('loadDemo').onclick = () => { S.live = false; setData(demoWorkouts()); say(t('st_demo'), 'ok'); };
+$('loadDemo').onclick = () => { S.live = false; S.pasted = false; setData(demoWorkouts()); say(t('st_demo'), 'ok'); };
 
 // ---------- Hevy API (same-origin Worker when hosted, else direct / proxy) ----------
 let sameOrigin = false;
@@ -124,7 +124,7 @@ async function loadLive() {
   try {
     say(t('st_conn'));
     const [workouts, routines] = await Promise.all([pages('/v1/workouts', 'workouts', 12), pages('/v1/routines', 'routines', 3)]);
-    S.live = true; setData(workouts, routines);
+    S.live = true; S.pasted = false; setData(workouts, routines);
     say(t('st_loaded', { w: t('n_workouts', { n: workouts.length }), r: t('n_routines', { n: routines.length }) }), 'ok');
   } catch (e) { say(e instanceof TypeError ? t('err_cors') : e.message, 'err'); }
 }
@@ -145,7 +145,7 @@ $('oauthConnect').onclick = () => {
   try { sessionStorage.setItem(STATE_KEY, state); } catch { return say(t('oauth_err'), 'err'); }
   location.assign(buildAuthorizeUrl({ clientId: OAUTH.clientId, redirectUri: redirectUri(), state }));
 };
-$('disconnect').onclick = () => { saveSession(null); S.live = false; renderConnection(); renderPlan(); say(''); };
+$('disconnect').onclick = () => { saveSession(null); S.live = false; renderConnection(); renderBanner(); renderPlan(); say(''); };
 $('reloadLive').onclick = loadLive;
 
 async function finishOAuthIfCallback() {
@@ -175,7 +175,7 @@ $('loadPaste').onclick = () => {
   try {
     const w = $('pasteW').value.trim() ? JSON.parse($('pasteW').value) : [];
     const r = $('pasteR').value.trim() ? JSON.parse($('pasteR').value) : null;
-    S.live = false; setData(Array.isArray(w) ? w : w.workouts, r ? [r] : []);
+    S.live = false; S.pasted = true; setData(Array.isArray(w) ? w : w.workouts, r ? [r] : []);
     say(t('st_paste'), 'ok');
   } catch { say(t('err_json'), 'err'); }
 };
@@ -275,7 +275,11 @@ function renderTemplates() {
   $('template').innerHTML = S.templates.map((x, i) => `<option value="${i}" ${x === S.routine ? 'selected' : ''}>${esc(templateLabel(x))}</option>`).join('');
 }
 
-function refreshAll() { applyI18n(); buildSelects(); renderTemplates(); renderInsight(); renderPresets(); renderPlan(); }
+function renderBanner() {
+  const b = $('sampleBanner'); b.hidden = S.live;
+  b.textContent = t(S.pasted ? 'sample_banner_paste' : 'sample_banner');
+}
+function refreshAll() { applyI18n(); renderBanner(); buildSelects(); renderTemplates(); renderInsight(); renderPresets(); renderPlan(); }
 
 // ---------- save / copy / share ----------
 async function ensureFolder() {
