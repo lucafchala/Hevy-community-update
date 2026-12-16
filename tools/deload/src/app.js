@@ -20,7 +20,7 @@ const store = {
 };
 
 const S = {
-  src: 'demo', workouts: [], templates: [], routine: null, preset: 'standard', presetTouched: false, mode: 'deload',
+  src: 'api', workouts: [], templates: [], routine: null, preset: 'standard', presetTouched: false, mode: 'deload',
   analysis: null, live: false, out: null,
   unit: store.get('deload.unit', 'kg'), range: store.get('deload.range', DEFAULT_RANGE), all: [], marks: store.get('deload.marks', { add: [], remove: [] }),
 };
@@ -159,6 +159,7 @@ async function finishOAuthIfCallback() {
   try { saveSession(toSession(await tokenCall({ code: cb.code }))); renderConnection(); await loadLive(); }
   catch { say(t('oauth_err'), 'err'); }
 }
+const forceDemo = new URLSearchParams(location.search).has('demo'); // /deload/?demo always opens on sample data
 async function initOAuth() {
   try {
     const c = await (await fetch('/oauth/config', { cache: 'no-store' })).json();
@@ -166,7 +167,8 @@ async function initOAuth() {
   } catch { /* static hosting without the Worker: API key / paste only */ }
   renderConnection();
   await finishOAuthIfCallback();
-  if (session && !S.live) { document.querySelector('[data-src="api"]')?.click(); loadLive(); }
+  if (forceDemo) document.querySelector('[data-src="demo"]')?.click();
+  else if (session && !S.live) loadLive();
 }
 initOAuth();
 $('loadPaste').onclick = () => {

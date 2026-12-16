@@ -38,17 +38,17 @@
         <h2 data-i18n="data">Data</h2>
         <div class="stack">
           <div class="seg" role="group" aria-label="Data source">
-            <button data-src="demo" aria-pressed="true" data-i18n="demo">Demo</button>
-            <button data-src="api" aria-pressed="false" data-i18n="hevy">Hevy</button>
+            <button data-src="api" aria-pressed="true" data-i18n="hevy">Hevy</button>
+            <button data-src="demo" aria-pressed="false" data-i18n="demo">Demo</button>
             <button data-src="paste" aria-pressed="false" data-i18n="paste">Paste</button>
           </div>
 
-          <div data-pane="demo" class="stack">
+          <div data-pane="demo" class="stack" hidden>
             <p class="hint" data-i18n="demo_hint"></p>
             <button class="primary" id="loadDemo" data-i18n="load_demo"></button>
           </div>
 
-          <div data-pane="api" class="stack" hidden>
+          <div data-pane="api" class="stack">
             <div id="oauthBox" class="stack" hidden>
               <button class="primary" id="oauthConnect" data-i18n="connect_hevy"></button>
               <p class="hint" data-i18n="oauth_hint"></p>
