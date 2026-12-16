@@ -3,97 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Deload Planner for Hevy</title>
-<link rel="stylesheet" href="styles.css">
+<title>Hevy tools: turn your training data into decisions</title>
+<meta name="description" content="Free, open-source tools built on the Hevy API. Starting with a deload planner.">
+<link rel="stylesheet" href="/shared/theme.css">
+<style>
+  .wrap { max-width:960px; margin:0 auto; padding:22px 20px 56px; }
+  nav { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:56px; }
+  .brand { font-weight:700; letter-spacing:-.01em; color:var(--fg); text-decoration:none; }
+  .src { display:inline-flex; gap:8px; align-items:center; min-height:44px; padding:0 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--fg); text-decoration:none; font-weight:600; font-size:14px; }
+  .src:hover { border-color:var(--acc); }
+  .src svg { width:18px; height:18px; fill:currentColor; }
+  h1 { font-size:clamp(30px, 6vw, 46px); line-height:1.1; letter-spacing:-.03em; margin:0 0 14px; max-width:700px; }
+  .lead { font-size:18px; color:var(--mut); max-width:640px; margin:0 0 20px; }
+  .facts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 44px; padding:0; list-style:none; }
+  .facts li { font-size:13px; padding:5px 12px; border-radius:99px; background:var(--acc-soft); color:var(--acc); font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:var(--mut); margin:0 0 14px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px; }
+  .tool { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:20px; display:flex; flex-direction:column; gap:10px; }
+  .tool h3 { margin:0; font-size:19px; letter-spacing:-.01em; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .tool p { margin:0; color:var(--mut); }
+  .tool ul { margin:0; padding-left:18px; color:var(--mut); font-size:14px; }
+  .chip { font-size:11px; font-weight:700; padding:2px 9px; border-radius:99px; background:var(--ok-soft); color:var(--ok); }
+  .chip.soon { background:var(--bg); color:var(--mut); border:1px solid var(--line); }
+  .actions { display:flex; gap:10px; margin-top:auto; padding-top:8px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); text-decoration:none; font-weight:600; font-size:14px; }
+  .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .tool.placeholder { border-style:dashed; background:transparent; }
+  .how { margin-top:44px; display:grid; gap:12px; color:var(--mut); }
+  .how b { color:var(--fg); }
+  footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; display:flex; flex-wrap:wrap; gap:6px 18px; }
+</style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>Deload Planner <span style="font-weight:400;color:var(--mut)">for Hevy</span></h1>
-      <p class="sub">Know when to deload, and how. Cuts adapt to how many reps you normally do: low-rep lifts only lose weight.</p>
-    </div>
-  </header>
+  <nav>
+    <a class="brand" href="/">Hevy tools</a>
+    <a class="src" href="https://github.com/lucafchala/Hevy-community-update" target="_blank" rel="noopener" aria-label="Source code on GitHub">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      Source code
+    </a>
+  </nav>
 
-  <div class="grid">
-    <!-- LEFT: data + options -->
-    <div class="col">
-      <section class="card" id="dataCard">
-        <h2>Data</h2>
-        <div class="stack">
-          <div class="seg" role="group" aria-label="Data source">
-            <button data-src="demo" aria-pressed="true">Demo</button>
-            <button data-src="api" aria-pressed="false">Hevy</button>
-            <button data-src="paste" aria-pressed="false">Paste</button>
-          </div>
+  <main>
+    <h1>Turn your Hevy training data into decisions.</h1>
+    <p class="lead">Hevy logs everything you lift. These small tools read that data through the public Hevy API and answer practical questions, like <em>do I need a deload, and what should it look like?</em></p>
+    <ul class="facts">
+      <li>Free</li><li>Open source (MIT)</li><li>Runs in your browser</li><li>Your API key is never stored</li><li>Demo mode, no account needed</li>
+    </ul>
 
-          <div data-pane="demo" class="stack">
-            <p class="hint">Synthetic 16-week history so you can try everything without an account.</p>
-            <button class="primary" id="loadDemo">Load demo data</button>
-          </div>
-
-          <div data-pane="api" class="stack" hidden>
-            <input type="password" id="key" placeholder="Hevy API key (Pro)" autocomplete="off">
-            <button class="primary" id="loadApi">Connect &amp; analyze</button>
-            <details><summary>Connection settings</summary>
-              <div class="stack" style="margin-top:8px">
-                <input type="text" id="proxy" placeholder="Proxy URL (optional), e.g. https://hevy-deload-proxy.you.workers.dev">
-                <p class="hint">Use this if your browser blocks direct calls to the Hevy API (CORS). See <code>worker/</code>. The key stays in this tab's memory.</p>
-              </div>
-            </details>
-          </div>
-
-          <div data-pane="paste" class="stack" hidden>
-            <textarea id="pasteW" placeholder="Workouts JSON (array or {workouts:[…]}), optional"></textarea>
-            <textarea id="pasteR" placeholder="Routine JSON (one object with exercises)"></textarea>
-            <button class="primary" id="loadPaste">Use pasted data</button>
-          </div>
-          <p class="msg" id="status"></p>
-        </div>
-      </section>
-
-      <section class="card" id="templateCard" hidden>
-        <h2>Template</h2>
-        <div class="stack">
-          <select id="template" aria-label="Routine or workout to deload"></select>
-          <p class="hint">The routine (or a recent workout) to turn into a deload.</p>
-        </div>
-      </section>
-
-      <section class="card" id="styleCard">
-        <h2>Deload style</h2>
-        <div class="seg" role="group" aria-label="Preset" id="presets"></div>
-        <p class="hint" id="presetHint" style="margin-top:10px"></p>
-        <div class="opts">
-          <label><input type="checkbox" id="reduceSets" checked> Reduce sets</label>
-          <label>Round to <select id="step"><option value="auto">auto</option><option value="2.5">2.5 kg</option><option value="1.25">1.25 kg</option><option value="5">5 kg</option><option value="1">1 kg</option></select></label>
-        </div>
-        <div class="ratios" id="ratios"></div>
-      </section>
-    </div>
-
-    <!-- RIGHT: insight + preview -->
-    <div class="col">
-      <section class="card" id="insight">
-        <h2>Do you need a deload?</h2>
-        <div class="empty">Load some data to see a recommendation.</div>
-      </section>
-
-      <section class="card" id="previewCard">
-        <h2>Your deload</h2>
-        <div id="preview" class="empty">Pick a template to preview.</div>
+    <h2>Tools</h2>
+    <div class="cards">
+      <article class="tool">
+        <h3>Deload Planner <span class="chip">Live</span></h3>
+        <p>Know when to deload and how. It reads your history, tells you whether a deload is due and why, then builds one that fits how you train.</p>
+        <ul>
+          <li>Auto-recommendation from block length, strength trend and effort (RPE)</li>
+          <li>Low-rep lifts lose only weight; higher-rep lifts lose weight and reps</li>
+          <li>Deload and return-to-normal weeks, saved straight to Hevy</li>
+        </ul>
         <div class="actions">
-          <button class="primary" id="save" disabled>Save to Hevy</button>
-          <button id="copy" disabled>Copy JSON</button>
-          <span class="hint" id="saveMsg"></span>
+          <a class="btn primary" href="/deload/">Open tool</a>
+          <a class="btn" href="https://github.com/lucafchala/Hevy-community-update/tree/main/deload" target="_blank" rel="noopener">Source</a>
         </div>
-      </section>
+      </article>
+
+      <article class="tool placeholder">
+        <h3>More tools <span class="chip soon">Coming</span></h3>
+        <p>More tools built on the same data will show up here. Each one gets its own page and its own source folder in the same repository.</p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/lucafchala/Hevy-community-update" target="_blank" rel="noopener">Follow on GitHub</a>
+        </div>
+      </article>
     </div>
-  </div>
 
-  <footer>Defaults are a synthesis of deload, tapering and maintenance research, not a prescription. <a href="https://github.com/lucafchala/Hevy-community-update#research-basis-and-honest-limits" target="_blank" rel="noopener">Sources and limits</a>.</footer>
+    <section class="how">
+      <h2 style="margin:0">Using your own data</h2>
+      <div><b>1. Try the demo.</b> Every tool works with sample data first.</div>
+      <div><b>2. Connect Hevy.</b> You need Hevy Pro to create an API key at <a href="https://developers.hevy.com/" target="_blank" rel="noopener">developers.hevy.com</a>. The key is used for the request and kept only in your browser tab's memory.</div>
+      <div><b>3. Read the code.</b> Everything is in the open, including the small proxy that talks to Hevy for you.</div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/lucafchala/Hevy-community-update" target="_blank" rel="noopener">Source on GitHub</a>
+    <a href="https://github.com/lucafchala/Hevy-community-update/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
+    <span>Built for Hevy Labs. An independent community project, not affiliated with or endorsed by Hevy.</span>
+  </footer>
 </div>
-
-<script type="module" src="src/app.js"></script>
 </body>
 </html>

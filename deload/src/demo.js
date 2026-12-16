@@ -24,7 +24,7 @@ export function demoWorkouts(now = Date.now()) {
         const base = L.w * prog;
         const w = round(deload ? base * 0.85 : base, id === 'curl' ? 1 : 2.5);
         const n = deload ? 2 : 4;
-        return { exercise_template_id: id, title: L.title, sets: Array.from({ length: n }, (_, i) => ({ type: 'normal', weight_kg: w, reps: deload ? L.reps : Math.max(L.reps - (i > 1 ? 1 : 0), 3) })) };
+        return { exercise_template_id: id, title: L.title, sets: Array.from({ length: n }, (_, i) => ({ type: 'normal', rpe: deload ? 6 : (stall ? 9.5 : 8) + (i > 1 ? 0.5 : 0), weight_kg: w, reps: deload ? L.reps : Math.max(L.reps - (i > 1 ? 1 : 0), 3) })) };
       });
       out.push({ id: `demo-${wk}-${di}`, title: `Demo day ${di + 1}`, start_time: new Date(start + (wk * 7 + di) * DAY + 18 * 3600000).toISOString(), exercises });
     }

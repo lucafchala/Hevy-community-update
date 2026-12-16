@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { demoWorkouts } from '../src/demo.js';
-import { analyze } from '../src/auto.js';
-import { backtest } from '../src/backtest.js';
-import { buildSeries } from '../src/series.js';
-import { volumeChartSVG } from '../src/chart.js';
-import { deloadExercises } from '../src/deload.js';
+import { demoWorkouts } from '../deload/src/demo.js';
+import { analyze } from '../deload/src/auto.js';
+import { backtest } from '../deload/src/backtest.js';
+import { buildSeries } from '../deload/src/series.js';
+import { volumeChartSVG } from '../deload/src/chart.js';
+import { deloadExercises } from '../deload/src/deload.js';
 import worker from '../worker/index.js';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z');

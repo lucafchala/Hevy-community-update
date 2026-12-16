@@ -144,13 +144,37 @@ export function deloadExercises(exercises, opts = {}) {
   });
 }
 
-// Body for POST /v1/routines. Strips response-only fields.
-export function toCreateRoutineBody(routine, exercises, presetKey) {
+/**
+ * "Return week": the week after a deload. Original sets and reps, weight at `ratio` (default 95%) of the
+ * pre-deload load, then resume normal progression. Heuristic: no study prescribes this restart load.
+ * @param {import('./types.js').Exercise[]} exercises  the ORIGINAL (pre-deload) routine
+ */
+export function returnExercises(exercises, opts = {}) {
+  const ratio = opts.ratio ?? 0.95, step = opts.weightStep ?? 2.5;
+  return exercises.map((ex) => {
+    const exStep = opts.stepOverrides?.[ex.exercise_template_id] ?? step;
+    const sets = ex.sets.map((s) => {
+      const copy = structuredClone(s);
+      if (isWorking(s) && Number.isFinite(copy.weight_kg) && copy.weight_kg > 0) {
+        copy.weight_kg = Math.min(Math.max(roundToStep(copy.weight_kg * ratio, exStep), exStep), copy.weight_kg);
+      }
+      return copy;
+    });
+    return { ...structuredClone(ex), sets, deload: { zone: classifyExercise(ex), weight: ratio, reps: 1, sets: 1 } };
+  });
+}
+
+/**
+ * Body for POST /v1/routines. Strips response-only fields.
+ * @param {{title: string, folder_id?: number|null, notes?: string|null}} routine
+ * @param {{title?: string, folderId?: number|null, notes?: string}} [extra]  overrides for title/folder/notes
+ */
+export function toCreateRoutineBody(routine, exercises, presetKey, extra = {}) {
   return {
     routine: {
-      title: `${routine.title} - Deload (${PRESETS[presetKey].label.split(' ')[0]})`,
-      folder_id: routine.folder_id ?? null,
-      notes: `Deload week. Weights/reps scaled by training zone. ${routine.notes ?? ''}`.trim(),
+      title: extra.title ?? `${routine.title} - Deload (${PRESETS[presetKey].label.split(' ')[0]})`,
+      folder_id: extra.folderId ?? routine.folder_id ?? null,
+      notes: extra.notes ?? `Deload week. Weights/reps scaled by training zone. ${routine.notes ?? ''}`.trim(),
       exercises: exercises.map((ex) => ({
         exercise_template_id: ex.exercise_template_id,
         superset_id: ex.superset_id ?? null,

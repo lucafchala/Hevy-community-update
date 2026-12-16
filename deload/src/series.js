@@ -7,11 +7,11 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.leng
  * @param {import('./types.js').Workout[]} workouts
  * @returns {{start:number, volume:number, sessions:number, strength:number|null, deload:boolean, partial:boolean}[]}
  */
-export function buildSeries(workouts, now = Date.now()) {
+export function buildSeries(workouts, now = Date.now(), opts = {}) {
   const weeks = weeklySummary(workouts);
   const cur = weekStart(now);
   const full = weeks.filter((w) => w.start < cur);
-  const deloads = new Set(detectDeloads(full));
+  const deloads = new Set(detectDeloads(full, opts.marks));
 
   // per-exercise baseline = median weekly best e1RM; index = mean(e1rm / baseline) of lifts trained that week
   const per = new Map();

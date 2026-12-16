@@ -41,7 +41,7 @@ $('loadDemo').onclick = () => { S.live = false; setData(demoWorkouts()); say('De
 
 // When the page is served by our Worker, /healthz answers and the API lives on the same origin (no CORS, no proxy field needed).
 let sameOrigin = false;
-fetch('healthz', { cache: 'no-store' }).then((r) => r.text()).then((t) => { sameOrigin = t === 'ok'; if (sameOrigin) $('proxy').placeholder = 'Not needed: this site proxies the Hevy API'; }).catch(() => {});
+fetch('/healthz', { cache: 'no-store' }).then((r) => r.text()).then((t) => { sameOrigin = t === 'ok'; if (sameOrigin) $('proxy').placeholder = 'Not needed: this site proxies the Hevy API'; }).catch(() => {});
 const base = () => $('proxy').value.trim().replace(/\/$/, '') || (sameOrigin ? location.origin : 'https://api.hevyapp.com');
 async function hevy(path) {
   const res = await fetch(base() + path, { headers: { 'api-key': $('key').value.trim() } });

@@ -2,9 +2,9 @@
 // CLI for scripts and AI agents: node bin/deload.mjs workouts.json [--routine routine.json] [--preset standard] [--sets]
 // workouts.json: array (or {workouts:[...]}) in Hevy GET /v1/workouts shape. Prints JSON to stdout.
 import { readFileSync } from 'node:fs';
-import { analyze } from '../src/auto.js';
-import { backtest } from '../src/backtest.js';
-import { deloadExercises, PRESETS } from '../src/deload.js';
+import { analyze } from '../deload/src/auto.js';
+import { backtest } from '../deload/src/backtest.js';
+import { deloadExercises, PRESETS } from '../deload/src/deload.js';
 
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
