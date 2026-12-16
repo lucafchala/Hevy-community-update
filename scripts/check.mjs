@@ -1,10 +1,17 @@
 // Fast sanity check without dependencies: every JS file must parse, and every HTML page must reference files that exist
-// (absolute refs like /deload/styles.css resolve from the repo root, which is also the site root).
+// (absolute refs like /deload/styles.css resolve the way the site is laid out: / = site/, /shared/, /<tool>/ = tools/<tool>/).
 import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+
+const siteFile = (ref) => {
+  const seg = ref.split('/')[1];
+  if (seg === 'shared') return ref.slice(1);
+  if (seg === 'favicon.ico') return 'shared/favicon.ico';
+  return existsSync(join('tools', seg)) ? join('tools', ref.slice(1)) : join('site', ref.slice(1));
+};
 import { spawnSync } from 'node:child_process';
 
-const skip = new Set(['node_modules', '.git', '.wrangler', 'dist']);
+const skip = new Set(['node_modules', '.git', '.wrangler', 'dist', 'marketing']);
 const walk = (d) => readdirSync(d).flatMap((f) => (skip.has(f) ? [] : statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const files = walk('.');
 let bad = 0;
@@ -13,8 +20,8 @@ for (const f of files.filter((f) => /\.m?js$/.test(f))) {
   if (r.status !== 0) { bad++; console.error(`syntax error in ${f}\n${r.stderr}`); }
 }
 for (const f of files.filter((f) => f.endsWith('.html'))) {
-  for (const [, ref] of readFileSync(f, 'utf8').matchAll(/(?:src|href)="(\/[^"#?:]*\.(?:js|css|png)|[^"#:/][^"#?:]*\.(?:js|css|png))"/g)) {
-    const path = ref.startsWith('/') ? ref.slice(1) : join(dirname(f), ref);
+  for (const [, ref] of readFileSync(f, 'utf8').matchAll(/(?:src|href)="(\/[^"#?:]*\.(?:js|css|png|svg|ico)|[^"#:/][^"#?:]*\.(?:js|css|png|svg|ico))"/g)) {
+    const path = ref.startsWith('/') ? siteFile(ref) : join(dirname(f), ref);
     if (!existsSync(path)) { bad++; console.error(`${f} references missing file: ${ref}`); }
   }
 }

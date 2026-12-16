@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, detectDeloads, weeklySummary, inferWeightSteps, isLabelledDeload, weekStart } from '../deload/src/auto.js';
-import { returnExercises, toCreateRoutineBody, deloadExercises } from '../deload/src/deload.js';
-import { fmtWeight, stepChoices, LB } from '../deload/src/units.js';
-import { DICT, t, reasonText, detectLang } from '../deload/src/i18n.js';
-import { cardModel } from '../deload/src/card.js';
-import { demoWorkouts } from '../deload/src/demo.js';
+import { analyze, detectDeloads, weeklySummary, inferWeightSteps, isLabelledDeload, weekStart } from '../src/auto.js';
+import { returnExercises, toCreateRoutineBody, deloadExercises } from '../src/deload.js';
+import { fmtWeight, stepChoices, LB } from '../src/units.js';
+import { DICT, t, reasonText, detectLang } from '../src/i18n.js';
+import { cardModel } from '../src/card.js';
+import { demoWorkouts } from '../src/demo.js';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z');
 const MON = (weeksAgo) => Date.parse('2026-12-14T18:00:00Z') - weeksAgo * 7 * 86400000;
