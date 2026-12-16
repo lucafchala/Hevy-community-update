@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod } from '../deload/src/auto.js';
+import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod, splitPeriods } from '../deload/src/auto.js';
 import { buildSeries } from '../deload/src/series.js';
 import { scopeWorkouts, RANGES } from '../deload/src/range.js';
+import { volumeChartSVG } from '../deload/src/chart.js';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z'); // Wednesday
 const monday = (weeksAgo) => Date.parse('2026-12-14T09:00:00Z') - weeksAgo * 7 * 86400000;
@@ -105,4 +106,31 @@ test('time range: only workouts inside the last N months; 0 = all time', () => {
   assert.equal(scopeWorkouts(ws, 12, now).length, 3);
   assert.equal(scopeWorkouts(ws, 36, now).length, 4);
   assert.equal(scopeWorkouts(ws, 0, now).length, 5);
+});
+
+test('splitPeriods: periods exclude the breaks between them; a trailing break stays with the last period', () => {
+  const mk = (s) => s.map((n, i) => ({ start: i, sessions: n }));
+  assert.deepEqual(splitPeriods(mk([1, 1, 0, 0, 0, 1, 1, 1])), [[0, 2], [5, 8]]);
+  assert.deepEqual(splitPeriods(mk([1, 1, 0, 0, 1, 1])), [[0, 6]]);
+  assert.deepEqual(splitPeriods(mk([1, 1, 1, 0, 0, 0, 0])), [[0, 7]]);
+});
+
+test('all-time chart: keepBreaks shows every week; deloads are detected inside each period, breaks are not deloads', () => {
+  const h = [];
+  for (let a = 40; a >= 31; a--) h.push(wk(a, 100));            // old period (10 weeks)
+  for (let a = 12; a >= 1; a--) h.push(wk(a, a === 6 ? 60 : 100)); // after a 18-week break; a deload at 6 weeks ago
+  const cur = buildSeries(h, NOW);
+  const full = buildSeries(h, NOW, { keepBreaks: true });
+  assert.equal(cur.length, 12);                                  // default: current period only
+  assert.equal(full.length, 40);                                 // keepBreaks: everything, gap included
+  assert.equal(full.filter((s) => s.volume === 0).length, 18);
+  assert.ok(full.filter((s) => s.deload).every((s) => s.volume > 0), 'empty break weeks must not be flagged');
+  assert.equal(full.filter((s) => s.deload).length, 1);
+});
+
+test('chart: the strength line is split at a break instead of bridging it', () => {
+  const s = (strength, i) => ({ start: i * 604800000, volume: strength == null ? 0 : 100, sessions: 1, strength, deload: false, partial: false });
+  const series = [1, 1.02, 1.01, 1.03, null, null, null, null, null, 0.98, 1, 1.01].map(s);
+  assert.equal((volumeChartSVG(series).match(/<polyline/g) ?? []).length, 2);
+  assert.equal((volumeChartSVG(series.filter((x) => x.strength != null).slice(0, 4)).match(/<polyline/g) ?? []).length, 1);
 });

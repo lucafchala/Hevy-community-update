@@ -58,6 +58,17 @@ export function weeklySummary(workouts) {
  * @param {number} [minBreak]
  * @returns {W[]}
  */
+export function splitPeriods(weeks, minBreak = 3) {
+  const out = []; let from = 0, run = 0;
+  weeks.forEach((w, i) => {
+    if (w.sessions === 0) { run++; return; }
+    if (run >= minBreak) { if (i - run > from) out.push([from, i - run]); from = i; }
+    run = 0;
+  });
+  out.push([from, weeks.length]);
+  return out;
+}
+
 export function currentPeriod(weeks, minBreak = 3) {
   let start = 0, run = 0;
   weeks.forEach((w, i) => {
