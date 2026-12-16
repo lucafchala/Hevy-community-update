@@ -60,6 +60,21 @@ export function inferWeightStep(workouts) {
   return 1;
 }
 
+// Per-exercise loading increment: barbells load in 2.5/5, cable stacks in odd steps.
+export function inferWeightSteps(workouts) {
+  const byEx = new Map();
+  for (const w of workouts) for (const ex of w.exercises ?? []) for (const s of ex.sets ?? []) {
+    if (!working(s)) continue;
+    const id = ex.exercise_template_id ?? ex.title;
+    (byEx.get(id) ?? byEx.set(id, []).get(id)).push(s.weight_kg);
+  }
+  const fits = (w, step) => Math.abs(w - Math.round(w / step) * step) <= 0.02;
+  return Object.fromEntries([...byEx].map(([id, ws]) => {
+    const step = [5, 2.5, 1.25, 0.625].find((st) => ws.filter((w) => fits(w, st)).length / ws.length >= 0.9) ?? 1;
+    return [id, step];
+  }));
+}
+
 // Median working reps per exercise over the last ~8 weeks -> personal zone per exercise.
 export function personalZones(workouts, now = Date.now()) {
   const reps = new Map();
@@ -112,5 +127,5 @@ export function analyze(workouts, now = Date.now()) {
   if (base > 0 && lastVol > 1.15 * base) { score += 1; reasons.push(`Last week's volume was ${Math.round((lastVol / base - 1) * 100)}% above your recent average.`); }
 
   const preset = score <= 1 ? null : score === 2 ? 'light' : score <= 4 ? 'standard' : 'deep';
-  return { due: preset !== null, score, preset, typicalBlock: typical, weeksSince, trainingWeeks: trained, reasons, weightStep: inferWeightStep(workouts), zones: personalZones(workouts, now) };
+  return { due: preset !== null, score, preset, typicalBlock: typical, weeksSince, trainingWeeks: trained, reasons, weightStep: inferWeightStep(workouts), weightSteps: inferWeightSteps(workouts), zones: personalZones(workouts, now) };
 }

@@ -99,14 +99,15 @@ export function deloadExercises(exercises, opts = {}) {
     const zone = classifyExercise(ex) && (opts.zoneOverrides?.[ex.exercise_template_id] ?? classifyExercise(ex));
     if (!zone) return { ...structuredClone(ex), deload: { zone: null, weight: 1, reps: 1 } };
     const { weight, reps } = preset[zone];
+    const exStep = opts.stepOverrides?.[ex.exercise_template_id] ?? step;
 
     const sets = ex.sets.map((s) => {
       const copy = structuredClone(s);
       if (!isWorking(s)) return copy; // warm-ups untouched
       if (Number.isFinite(copy.weight_kg)) {
-        const scaled = roundToStep(copy.weight_kg * weight, step);
+        const scaled = roundToStep(copy.weight_kg * weight, exStep);
         // never round a loaded set up to the original or down to zero
-        copy.weight_kg = copy.weight_kg > 0 ? Math.min(Math.max(scaled, step), copy.weight_kg) : copy.weight_kg;
+        copy.weight_kg = copy.weight_kg > 0 ? Math.min(Math.max(scaled, exStep), copy.weight_kg) : copy.weight_kg;
       }
       if (reps !== 1) {
         if (Number.isFinite(copy.reps)) copy.reps = Math.max(1, Math.round(copy.reps * reps));

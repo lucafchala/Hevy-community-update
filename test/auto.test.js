@@ -38,3 +38,11 @@ test('infers plate step and personal zones', () => {
   assert.equal(inferWeightStep([wk(1, 101), wk(2, 100)]), 1);
   assert.equal(analyze(history(6, (a) => wk(a, 100, 3, 15)), NOW).zones.sq, 'high');
 });
+
+import { inferWeightSteps } from '../src/auto.js';
+test('per-exercise steps: barbell 2.5, cable stack falls back', () => {
+  const w = [wk(1, 102.5, 3, 5, 'bb'), wk(2, 100, 3, 5, 'bb'), wk(1, 6.88, 3, 8, 'cable'), wk(2, 4.7, 3, 8, 'cable')];
+  const s = inferWeightSteps(w);
+  assert.equal(s.bb, 2.5);
+  assert.ok(s.cable <= 1);
+});

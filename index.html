@@ -78,7 +78,7 @@ import { PRESETS, ZONES, deloadExercises, toCreateRoutineBody } from './src/delo
 import { analyze } from './src/auto.js';
 const API = 'https://api.hevyapp.com/v1';
 const $ = (id) => document.getElementById(id);
-let routines = [], routine = null, preset = 'standard', zoneOverrides = {};
+let routines = [], routine = null, preset = 'standard', zoneOverrides = {}, stepOverrides = {};
 
 const status = (t, cls = 'mut') => { $('status').className = cls; $('status').textContent = t; };
 const pct = (m) => (m === 1 ? 'no change' : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(1 - m) * 100)}%`);
@@ -96,7 +96,7 @@ const fmtSets = (sets) => sets.filter((s) => s.type !== 'warmup')
 
 function render() {
   if (!routine) return;
-  const out = deloadExercises(routine.exercises, { preset, weightStep: +$('step').value, zoneOverrides });
+  const out = deloadExercises(routine.exercises, { preset, weightStep: +$('step').value, zoneOverrides, stepOverrides });
   $('preview').className = '';
   $('preview').innerHTML = `<table><tr><th>Exercise</th><th>Zone</th><th>Before</th><th>After</th></tr>` +
     out.map((e, i) => `<tr><td>${e.title ?? e.exercise_template_id}</td><td><span class="tag">${e.deload.zone ?? 'timed'}</span></td>
@@ -145,13 +145,13 @@ $('auto').onclick = async () => {
       if (page >= j.page_count) break;
     }
     const r = analyze(workouts);
-    zoneOverrides = r.zones;
+    zoneOverrides = r.zones; stepOverrides = r.weightSteps;
     $('step').value = String(r.weightStep); 
     if (r.preset) preset = r.preset;
     renderPresets(); render();
     $('autoOut').innerHTML = `<b class="${r.due ? 'err' : 'ok'}">${r.due ? `Deload recommended: ${PRESETS[r.preset].label}` : 'No deload needed yet'}</b>
       <ul>${r.reasons.map((x) => `<li>${x}</li>`).join('')}</ul>
-      <span class="mut">Applied: plate step ${r.weightStep} kg, rep zones from your last 8 weeks.</span>`;
+      <span class="mut">Applied: per-exercise plate steps, rep zones from your last 8 weeks.</span>`;
   } catch (e) { $('autoOut').innerHTML = `<span class="err">${e.message}. Needs an API key and a browser that can reach the Hevy API.</span>`; }
 };
 renderPresets();
