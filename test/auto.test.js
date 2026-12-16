@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod } from '../deload/src/auto.js';
 import { buildSeries } from '../deload/src/series.js';
+import { scopeWorkouts, RANGES } from '../deload/src/range.js';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z'); // Wednesday
 const monday = (weeksAgo) => Date.parse('2026-12-14T09:00:00Z') - weeksAgo * 7 * 86400000;
@@ -67,4 +68,41 @@ test('currentPeriod keeps a trailing break (not training right now) and short ga
   assert.equal(currentPeriod(mk([1, 1, 0, 0, 1, 1])).length, 6);        // 2-week gap: same period
   assert.equal(currentPeriod(mk([1, 1, 0, 0, 0, 1, 1])).length, 2);     // 3-week gap: restart
   assert.equal(currentPeriod(mk([1, 1, 1, 0, 0, 0, 0])).length, 7);     // trailing break kept
+});
+
+const vols = (v) => v.map((volume, i) => ({ start: i * 604800000, volume, sessions: volume > 0 ? 3 : 0, labelled: 0, e1rm: new Map(), rpe: new Map() }));
+
+test('detection: a dip you come back from is a deload; a drop that never recovers is a layoff', () => {
+  assert.deepEqual(detectDeloads(vols([100, 100, 100, 100, 50, 100, 100, 100])), [4]);
+  assert.deepEqual(detectDeloads(vols([100, 100, 100, 100, 50, 40, 30, 30, 30, 30, 30, 30])).filter((i) => i < 9), []); // the last 3 weeks are too recent to judge
+  assert.deepEqual(detectDeloads(vols([100, 100, 100, 100, 50])), [4]); // too recent to tell: counted
+});
+
+test('detection: an earlier deload does not hide the next one (baseline skips deload weeks)', () => {
+  // old rule averaged the previous 3 weeks, so after a deload at week 4 the 50 at week 9 was compared with a low mean
+  assert.deepEqual(detectDeloads(vols([100, 100, 100, 100, 55, 100, 100, 100, 100, 62, 100, 100, 100])), [4, 9]);
+});
+
+test('detection: a week off between solid weeks counts as a deload week', () => {
+  assert.deepEqual(detectDeloads(vols([100, 100, 100, 100, 0, 100, 100, 100])), [4]);
+});
+
+test('strength signal ignores lifts trained only once per window (noise)', () => {
+  const h = [];
+  for (let a = 9; a >= 1; a--) { h.push(wk(a, 100, 4, 5, 'sq')); h.push(wk(a, 100, 4, 5, 'bp')); }
+  // three one-off lifts that "dropped": a single session each in the older window and in the recent one
+  h.push(wk(5, 100, 4, 5, 'x1'), wk(5, 100, 4, 5, 'x2'), wk(5, 100, 4, 5, 'x3'), wk(1, 80, 4, 5, 'x1'), wk(1, 80, 4, 5, 'x2'), wk(1, 80, 4, 5, 'x3'));
+  const r = analyze(h, NOW);
+  assert.ok(!r.reasonItems.some((x) => x.code.startsWith('strength')), JSON.stringify(r.reasonItems));
+});
+
+test('time range: only workouts inside the last N months; 0 = all time', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z');
+  const ws = ['2026-12-10', '2026-10-01', '2026-03-01', '2025-06-01', '2023-01-01'].map((d) => ({ start_time: d + 'T09:00:00Z' }));
+  assert.deepEqual(RANGES, [1, 3, 6, 12, 24, 36, 0]);
+  assert.equal(scopeWorkouts(ws, 1, now).length, 1);
+  assert.equal(scopeWorkouts(ws, 3, now).length, 2);
+  assert.equal(scopeWorkouts(ws, 12, now).length, 3);
+  assert.equal(scopeWorkouts(ws, 36, now).length, 4);
+  assert.equal(scopeWorkouts(ws, 0, now).length, 5);
 });

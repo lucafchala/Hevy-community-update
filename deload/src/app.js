@@ -3,6 +3,7 @@
 import { PRESETS, ZONES, deloadExercises, returnExercises, toCreateRoutineBody } from './deload.js';
 import { analyze } from './auto.js';
 import { buildSeries } from './series.js';
+import { RANGES, DEFAULT_RANGE, scopeWorkouts } from './range.js';
 import { volumeChartSVG } from './chart.js';
 import { backtest } from './backtest.js';
 import { demoWorkouts } from './demo.js';
@@ -20,7 +21,7 @@ const store = {
 const S = {
   src: 'demo', workouts: [], templates: [], routine: null, preset: 'standard', presetTouched: false, mode: 'deload',
   analysis: null, live: false, out: null,
-  unit: store.get('deload.unit', 'kg'), marks: store.get('deload.marks', { add: [], remove: [] }),
+  unit: store.get('deload.unit', 'kg'), range: store.get('deload.range', DEFAULT_RANGE), all: [], marks: store.get('deload.marks', { add: [], remove: [] }),
 };
 setLang(store.get('deload.lang', detectLang()));
 
@@ -61,7 +62,7 @@ function reanalyze() {
 }
 
 function setData(workouts, routines = []) {
-  S.workouts = workouts;
+  S.all = workouts; S.workouts = scopeWorkouts(workouts, S.range);
   S.templates = [...routines.map((r) => asTemplate(r, 'routine')), ...workouts.slice(0, 8).map((w) => asTemplate(w, 'workout'))].filter((t0) => t0.exercises?.length);
   S.routine = S.templates[0] ?? null;
   S.presetTouched = false;
@@ -126,6 +127,13 @@ function toggleMark(start) {
   reanalyze(); renderInsight(); renderPresets(); renderPlan();
 }
 
+function setRange(months) {
+  S.range = months; store.set('deload.range', months);
+  S.workouts = scopeWorkouts(S.all, months);
+  S.presetTouched = false;
+  reanalyze(); renderInsight(); renderPresets(); renderPlan();
+}
+
 function renderInsight() {
   const a = S.analysis, el = $('insight');
   if (!a) { el.innerHTML = `<h2>${t('need_q')}</h2><div class="empty">${t('need_empty')}</div>`; return; }
@@ -134,7 +142,10 @@ function renderInsight() {
   const series = all.slice(narrow ? -10 : -24); // recent weeks only; the chart stays readable for long histories
   const rows = backtest(S.workouts, Date.now(), narrow ? 12 : 16, { marks: S.marks });
   const hasMarks = S.marks.add.length + S.marks.remove.length > 0;
-  el.innerHTML = `<h2>${t('need_q')}</h2>
+  const rangeBar = `<div class="rangebar"><label>${t('range_label')}
+      <select id="range">${RANGES.map((m) => `<option value="${m}"${m === S.range ? ' selected' : ''}>${t(m ? 'range_m' : 'range_all', { n: m })}</option>`).join('')}</select></label>
+      <span class="hint">${t('range_note', { w: t('n_workouts', { n: S.workouts.length }) })}</span></div>`;
+  el.innerHTML = `<h2>${t('need_q')}</h2>${rangeBar}
     <div class="verdict">
       <span class="pill ${a.due ? 'warn' : 'ok'}">${t(a.due ? 'rec_yes' : 'rec_no')}</span>
       <b>${a.due ? t('verdict_yes', { preset: presetName(a.preset) }) : t('verdict_no')}</b>
@@ -146,6 +157,7 @@ function renderInsight() {
     ${rows.length ? `<details style="margin-top:14px"><summary>${t('backtest_sum')}</summary>
       <div class="bt">${rows.map((r) => `<span class="${r.due ? 'due' : ''}" title="${shortDate(r.weekStart)}"></span>`).join('')}</div>
       <p class="hint" style="margin-top:6px">${t('backtest_hint')}</p></details>` : ''}`;
+  $('range').onchange = (e) => setRange(+e.target.value);
   el.querySelectorAll('rect[data-start]').forEach((r) => r.onclick = () => toggleMark(+r.dataset.start));
   const rb = $('resetMarks'); if (rb) rb.onclick = () => { S.marks = { add: [], remove: [] }; store.set('deload.marks', S.marks); reanalyze(); renderInsight(); renderPresets(); renderPlan(); };
 }

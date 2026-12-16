@@ -92,3 +92,7 @@
 .linkbtn { border:0; background:none; padding:0; min-height:0; color:var(--acc); font-size:12.5px; cursor:pointer; }
 .chart-hint { display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap; margin-top:8px; }
 @media (max-width: 860px) { .actions { flex-wrap:wrap; } .actions button { flex:1 1 40%; } .topbar { margin-bottom:10px; } }
+
+.rangebar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
+.rangebar label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--mut); }
+.rangebar select { width:auto; padding:6px 10px; }
