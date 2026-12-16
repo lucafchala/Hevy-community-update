@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy policy · Hevy tools</title>
-<meta name="description" content="What the Hevy tools do with your data: processed in your browser, nothing stored on a server.">
+<meta name="description" content="How Hevy tools handle your data: processed in your browser, nothing stored on a server, no accounts, no tracking.">
 <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/shared/apple-touch-icon.png">
@@ -15,12 +15,18 @@
   nav { margin-bottom:36px; }
   nav a { color:var(--fg); font-weight:700; text-decoration:none; }
   h1 { font-size:clamp(28px, 6vw, 38px); letter-spacing:-.02em; margin:0 0 6px; }
-  .date { color:var(--mut); font-size:14px; margin:0 0 28px; }
-  h2 { font-size:19px; margin:30px 0 8px; letter-spacing:-.01em; }
+  .date { color:var(--mut); font-size:14px; margin:0 0 24px; }
+  h2 { font-size:19px; margin:32px 0 8px; letter-spacing:-.01em; }
   p, li { color:var(--fg); line-height:1.6; }
   ul { padding-left:20px; }
+  li { margin:4px 0; }
   a { color:var(--acc); }
+  code { font-size:.92em; }
   .box { background:var(--acc-soft); border-radius:var(--r); padding:14px 18px; margin:0 0 8px; }
+  .box ul { margin:8px 0 0; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin:8px 0; }
+  th, td { text-align:left; vertical-align:top; padding:9px 10px; border-bottom:1px solid var(--line); line-height:1.5; }
+  th { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
   footer { margin-top:40px; padding-top:18px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; }
 </style>
 </head>
@@ -30,38 +36,69 @@
   <h1>Privacy policy</h1>
   <p class="date">Last updated: 16 December 2026</p>
 
-  <p class="box"><b>Short version:</b> your Hevy data is used in your browser to build your plan. It is not saved on any server, there are no accounts, no ads and no tracking.</p>
+  <div class="box">
+    <b>In short</b>
+    <ul>
+      <li>Your Hevy data is used in your browser to build your plan.</li>
+      <li>We do not store it on any server. There are no accounts.</li>
+      <li>No ads, no analytics, no tracking, no third-party scripts, and we never sell or share your data.</li>
+      <li>You choose what to share with the app on Hevy’s own screen, and you can disconnect at any time.</li>
+    </ul>
+  </div>
 
-  <h2>Who runs this</h2>
-  <p>Hevy tools (hevy.lucafchala.com) is a free, open-source, independent community project. It is not affiliated with or endorsed by Hevy. The code is public: <a href="https://github.com/lucafchala/Hevy-community-update" rel="noopener">github.com/lucafchala/Hevy-community-update</a>.</p>
+  <h2>1. Who we are</h2>
+  <p>Hevy tools (<code>hevy.lucafchala.com</code>) is a free, open-source, independent community project that works with the Hevy API. It is not affiliated with or endorsed by Hevy. The source code is public at <a href="https://github.com/lucafchala/Hevy-community-update" rel="noopener">github.com/lucafchala/Hevy-community-update</a>, so you can check everything described here.</p>
 
-  <h2>What data the tools use</h2>
+  <h2>2. What the tools use</h2>
+  <table>
+    <tr><th>Data</th><th>Why</th><th>Where it lives</th></tr>
+    <tr><td><b>Hevy sign-in</b> (access and refresh tokens), or a personal API key you paste</td><td>To ask Hevy for your data on your behalf</td><td>Your browser tab only (session storage). A pasted key stays in the page and is not saved. Both are gone when you close the tab or press Disconnect.</td></tr>
+    <tr><td><b>Your Hevy workouts and routines</b>: exercises, sets, weights, reps, RPE, dates, routine names</td><td>To work out whether you need a deload and to build the plan</td><td>Your browser’s memory while the page is open. Not saved anywhere.</td></tr>
+    <tr><td><b>Your Hevy username and user ID</b> (given by Hevy when you connect)</td><td>To show “Connected as …”</td><td>Your browser tab only, with the tokens.</td></tr>
+    <tr><td><b>Display preferences</b>: language, units, analysis time range, items you mark</td><td>To remember your settings</td><td>Your browser’s local storage, on your device only.</td></tr>
+  </table>
+  <p>We do not ask for your name, email, password or payment details, and we do not use your Hevy profile picture. When you connect, the app asks Hevy for only the access it needs: reading your workouts and routines, and creating routines and routine folders. You see exactly what is requested on Hevy’s consent screen before you approve.</p>
+
+  <h2>3. What the tools write to your account</h2>
+  <p>Only if you press <b>Save to Hevy</b>, the tool creates a routine folder and routines in your own Hevy account through the Hevy API. It does not edit or delete your existing workouts, routines or exercises. Saved routines are yours: you can rename or delete them in Hevy at any time.</p>
+
+  <h2>4. What we store on our side</h2>
+  <p><b>Nothing about you.</b> We have no database, no user accounts and no analytics or advertising trackers. The site loads no third-party scripts, fonts or widgets, and sets no cookies. The Demo and Paste modes never contact Hevy at all.</p>
+  <p>The share card is drawn in your browser. It is only shared if you choose to send it from your device’s share menu, and “Copy JSON” only places text on your clipboard.</p>
+
+  <h2>5. How data moves</h2>
+  <p>Browsers cannot call the Hevy API directly, so the site runs a small Cloudflare Worker that does two things:</p>
   <ul>
-    <li><b>Your Hevy sign-in.</b> With “Connect with Hevy”, you approve access on Hevy’s own screen and Hevy gives the tool an access token (valid for one hour) and a refresh token. They are kept in your browser tab only, in session storage, and are gone when you close the tab or press Disconnect. If you prefer, you can paste a personal Hevy API key instead; it is held in the page and never saved. Either way it is used only to ask Hevy for your data. We also receive your Hevy username to say who is connected.</li>
-    <li><b>Your Hevy data</b>: workouts, exercises, sets, weights, reps, RPE and routines. It is fetched from Hevy and analysed in your browser to detect when you need a deload and to build the plan.</li>
-    <li><b>Routines you choose to save.</b> If you press Save, the tool creates a routine folder and routines in your own Hevy account through the Hevy API. Nothing is created unless you ask.</li>
+    <li><b>Forwards requests</b> (<code>/v1/*</code>) to <code>api.hevyapp.com</code> and returns Hevy’s answer.</li>
+    <li><b>Completes sign-in</b> (<code>/oauth/token</code>): it swaps Hevy’s one-time code, or your refresh token, for new tokens using the app’s client secret. That secret is kept as a Cloudflare secret and is never sent to your browser.</li>
   </ul>
+  <p>The Worker passes your tokens, key and data straight through. It does not log, store or inspect them, and we have not turned on request logging. Connections use HTTPS.</p>
 
-  <h2>What we store</h2>
-  <p>Nothing on a server. We have no database, no user accounts and no analytics or advertising trackers, and we do not sell or share data.</p>
-  <p>Sign-in tokens live only in your browser tab’s session storage, never on a server. Your browser also keeps a few preferences in its local storage: language, units (kg/lb), the analysis time range and any items you mark. They never leave your device, and you can clear them in your browser settings.</p>
-
-  <h2>The proxy</h2>
-  <p>Browsers cannot call the Hevy API directly, so requests go through a small Cloudflare Worker at <code>/v1/*</code> that forwards them to <code>api.hevyapp.com</code> and returns the answer. During sign-in, the same Worker swaps Hevy’s one-time code for tokens using the app’s client secret, which is kept as a Cloudflare secret and is never sent to your browser. It does not log, keep or inspect your tokens, key or data. As with any website, Cloudflare, which hosts the site, may process standard connection data such as IP address for delivery and security, under <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">its own privacy policy</a>.</p>
-
-  <h2>Third parties</h2>
-  <p>Your data goes to Hevy (under <a href="https://www.hevyapp.com/privacy-policy/" rel="noopener">Hevy's privacy policy</a>) and passes through Cloudflare as described above. Nothing else.</p>
-
-  <h2>Your control</h2>
+  <h2>6. Other companies involved</h2>
   <ul>
-    <li>Press Disconnect or close the tab, and the tokens and data in the page are gone.</li>
-    <li>Revoke the app’s access from your Hevy account, or regenerate your API key, at any time.</li>
-    <li>Delete any routines the tool created from inside Hevy.</li>
-    <li>Clear the site's local storage in your browser to remove saved preferences.</li>
+    <li><b>Hevy</b> receives your requests and holds your training data, under <a href="https://www.hevyapp.com/privacy-policy/" rel="noopener">Hevy’s own privacy policy</a>.</li>
+    <li><b>Cloudflare</b> hosts the site and the Worker. Like any host, it may process standard connection data such as your IP address to deliver the site and keep it secure, under <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare’s privacy policy</a>. This can involve servers outside your country.</li>
+    <li><b>GitHub</b> hosts the public source code. The site does not send your data there.</li>
   </ul>
+  <p>Nobody else receives your data from this project.</p>
 
-  <h2>Changes and questions</h2>
-  <p>If this policy changes, the date above changes with it and the history is in the public repository. For questions or concerns, open an issue at <a href="https://github.com/lucafchala/Hevy-community-update/issues" rel="noopener">github.com/lucafchala/Hevy-community-update/issues</a>.</p>
+  <h2>7. Your choices and rights</h2>
+  <ul>
+    <li><b>Disconnect</b> in the tool, or close the tab, to clear your tokens and data from the page.</li>
+    <li><b>Revoke access</b> to the app, or regenerate your API key, from your Hevy account at any time.</li>
+    <li><b>Delete</b> any routines the tool created from inside Hevy.</li>
+    <li><b>Clear</b> the site’s local storage in your browser settings to remove saved preferences.</li>
+  </ul>
+  <p>Because we hold no personal data about you, there is nothing for us to export or erase. For your Hevy data, use Hevy’s own tools and rights. If you are in a place with data-protection law (such as the EU, UK or Brazil), you keep all the rights it gives you, and you can contact us with any question about them.</p>
+
+  <h2>8. Security</h2>
+  <p>Tokens are short-lived (access tokens last one hour) and are kept only in your browser tab. The client secret never leaves the Worker. We cannot see your data, which limits what could ever be exposed, but no system is perfectly secure: use the latest version of your browser, and revoke access in Hevy if you think a token or key has leaked.</p>
+
+  <h2>9. Children</h2>
+  <p>The tools are not directed at children under 13, and we do not knowingly collect any information from them.</p>
+
+  <h2>10. Changes and contact</h2>
+  <p>If this policy changes, the date at the top changes with it, and every earlier version is in the public repository history. For questions or concerns, open an issue at <a href="https://github.com/lucafchala/Hevy-community-update/issues" rel="noopener">github.com/lucafchala/Hevy-community-update/issues</a>.</p>
 
   <footer>An independent community project, not affiliated with or endorsed by Hevy.</footer>
 </div>
