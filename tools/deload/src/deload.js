@@ -169,6 +169,16 @@ export function returnExercises(exercises, opts = {}) {
  * @param {{title: string, folder_id?: number|null, notes?: string|null}} routine
  * @param {{title?: string, folderId?: number|null, notes?: string}} [extra]  overrides for title/folder/notes
  */
+// Hevy returns some rep ranges with one open end ({start:null,end:12}) but only accepts two whole numbers when creating a routine.
+export function cleanRepRange(r) {
+  if (!r) return null;
+  const a = Number.isFinite(r.start) ? Math.round(r.start) : null;
+  const b = Number.isFinite(r.end) ? Math.round(r.end) : null;
+  if (a === null && b === null) return null;
+  const start = a ?? b, end = b ?? a;
+  return { start: Math.min(start, end), end: Math.max(start, end) };
+}
+
 export function toCreateRoutineBody(routine, exercises, presetKey, extra = {}) {
   return {
     routine: {
@@ -183,11 +193,11 @@ export function toCreateRoutineBody(routine, exercises, presetKey, extra = {}) {
         sets: ex.sets.map((s) => ({
           type: s.type,
           weight_kg: s.weight_kg ?? null,
-          reps: s.reps ?? null,
+          reps: Number.isFinite(s.reps) ? Math.round(s.reps) : null,
           distance_meters: s.distance_meters ?? null,
           duration_seconds: s.duration_seconds ?? null,
           custom_metric: s.custom_metric ?? null,
-          rep_range: s.rep_range ?? null,
+          rep_range: cleanRepRange(s.rep_range),
         })),
       })),
     },
