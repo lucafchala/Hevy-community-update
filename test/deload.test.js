@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { deloadExercises, classifyExercise, zoneForReps, toCreateRoutineBody } from '../deload/src/deload.js';
+
+const ex = (reps, weight, extra = {}) => ({
+  exercise_template_id: 'x',
+  title: 't',
+  sets: [
+    { type: 'warmup', weight_kg: 20, reps: 10 },
+    ...reps.map((r) => ({ type: 'normal', weight_kg: weight, reps: r })),
+  ],
+  ...extra,
+});
+
+test('zones', () => {
+  assert.equal(zoneForReps(3), 'strength');
+  assert.equal(zoneForReps(5), 'strength');
+  assert.equal(zoneForReps(8), 'moderate');
+  assert.equal(zoneForReps(15), 'high');
+});
+
+test('low reps: only weight drops, reps unchanged', () => {
+  const [out] = deloadExercises([ex([5, 5, 5], 100)], { preset: 'standard' });
+  assert.deepEqual(out.sets.slice(1).map((s) => s.reps), [5, 5, 5]);
+  assert.equal(out.sets[1].weight_kg, 85);
+  assert.equal(out.deload.zone, 'strength');
+});
+
+test('moderate reps: weight and reps drop', () => {
+  const [out] = deloadExercises([ex([10, 10], 60)], { preset: 'standard' });
+  assert.equal(out.sets[1].weight_kg, 55); // 54 -> nearest 2.5
+  assert.equal(out.sets[1].reps, 8);
+});
+
+test('high reps: reps drop most', () => {
+  const [out] = deloadExercises([ex([20], 30)], { preset: 'deep' });
+  assert.equal(out.sets[1].reps, 12);
+  assert.equal(out.sets[1].weight_kg, 25);
+});
+
+test('warm-ups untouched, input not mutated', () => {
+  const input = [ex([8], 80)];
+  const snap = JSON.stringify(input);
+  const [out] = deloadExercises(input, { preset: 'light' });
+  assert.deepEqual(out.sets[0], { type: 'warmup', weight_kg: 20, reps: 10 });
+  assert.equal(JSON.stringify(input), snap);
+});
+
+test('weight never increases from rounding', () => {
+  const [out] = deloadExercises([ex([5], 2.5)], { preset: 'light' });
+  assert.ok(out.sets[1].weight_kg <= 2.5);
+});
+
+test('duration-only exercises are left alone', () => {
+  const plank = { exercise_template_id: 'p', sets: [{ type: 'normal', duration_seconds: 60 }] };
+  assert.equal(classifyExercise(plank), null);
+  const [out] = deloadExercises([plank]);
+  assert.equal(out.sets[0].duration_seconds, 60);
+});
+
+test('rep ranges classify and scale', () => {
+  const e = { exercise_template_id: 'r', sets: [{ type: 'normal', weight_kg: 50, rep_range: { start: 8, end: 12 } }] };
+  const [out] = deloadExercises([e], { preset: 'standard' });
+  assert.deepEqual(out.sets[0].rep_range, { start: 6, end: 10 });
+});
+
+test('create body shape', () => {
+  const r = { title: 'Push', notes: 'n', folder_id: 3 };
+  const body = toCreateRoutineBody(r, deloadExercises([ex([5], 100)]), 'standard');
+  assert.match(body.routine.title, /Push - Deload/);
+  assert.equal(body.routine.exercises[0].sets[1].weight_kg, 85);
+  assert.ok(!('deload' in body.routine.exercises[0]));
+});
+
+import { reducedSetCount } from '../deload/src/deload.js';
+test('reducedSetCount', () => {
+  assert.equal(reducedSetCount(3, 0.67), 2);
+  assert.equal(reducedSetCount(4, 0.67), 3);
+  assert.equal(reducedSetCount(2, 0.5), 2);
+  assert.equal(reducedSetCount(1, 0.5), 1);
+});
+
+test('reduceSets drops trailing working sets, keeps warm-ups and reindexes', () => {
+  const e = { exercise_template_id: 'x', sets: [
+    { index: 0, type: 'warmup', weight_kg: 20, reps: 8 },
+    { index: 1, type: 'normal', weight_kg: 100, reps: 5 },
+    { index: 2, type: 'normal', weight_kg: 100, reps: 5 },
+    { index: 3, type: 'normal', weight_kg: 100, reps: 5 },
+    { index: 4, type: 'normal', weight_kg: 100, reps: 5 },
+  ] };
+  const [out] = deloadExercises([e], { preset: 'standard', reduceSets: true });
+  assert.equal(out.sets.filter((s) => s.type !== 'warmup').length, 3); // 4 * 0.67 -> 3
+  assert.deepEqual(out.sets.map((s) => s.index), [0, 1, 2, 3]);
+  assert.equal(out.sets[0].type, 'warmup');
+  const [off] = deloadExercises([e], { preset: 'standard' });
+  assert.equal(off.sets.length, 5); // off by default
+});

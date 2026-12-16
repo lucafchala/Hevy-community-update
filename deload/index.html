@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deload Planner for Hevy</title>
+<meta name="description" content="Know when to deload and how, from your Hevy training history.">
+<link rel="stylesheet" href="/shared/theme.css">
+<link rel="stylesheet" href="/deload/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <nav class="crumbs">
+      <a href="/" data-i18n="nav_all">All tools</a>
+      <a href="https://github.com/lucafchala/Hevy-community-update/tree/main/deload" target="_blank" rel="noopener" data-i18n="nav_source">Source</a>
+    </nav>
+    <div class="prefs">
+      <select id="lang" aria-label="Language"></select>
+      <select id="unit" aria-label="Units"><option value="kg">kg</option><option value="lb">lb</option></select>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <h1><span data-i18n="title">Deload Planner</span> <span style="font-weight:400;color:var(--mut)" data-i18n="title_sub">for Hevy</span></h1>
+      <p class="sub" data-i18n="subtitle"></p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" id="dataCard">
+        <h2 data-i18n="data">Data</h2>
+        <div class="stack">
+          <div class="seg" role="group" aria-label="Data source">
+            <button data-src="demo" aria-pressed="true" data-i18n="demo">Demo</button>
+            <button data-src="api" aria-pressed="false" data-i18n="hevy">Hevy</button>
+            <button data-src="paste" aria-pressed="false" data-i18n="paste">Paste</button>
+          </div>
+
+          <div data-pane="demo" class="stack">
+            <p class="hint" data-i18n="demo_hint"></p>
+            <button class="primary" id="loadDemo" data-i18n="load_demo"></button>
+          </div>
+
+          <div data-pane="api" class="stack" hidden>
+            <input type="password" id="key" data-i18n-ph="key_ph" autocomplete="off">
+            <button class="primary" id="loadApi" data-i18n="connect"></button>
+            <details><summary data-i18n="conn_settings"></summary>
+              <div class="stack" style="margin-top:8px">
+                <input type="text" id="proxy" data-i18n-ph="proxy_ph">
+                <p class="hint" data-i18n="proxy_hint"></p>
+              </div>
+            </details>
+          </div>
+
+          <div data-pane="paste" class="stack" hidden>
+            <textarea id="pasteW" data-i18n-ph="paste_w_ph"></textarea>
+            <textarea id="pasteR" data-i18n-ph="paste_r_ph"></textarea>
+            <button class="primary" id="loadPaste" data-i18n="use_pasted"></button>
+          </div>
+          <p class="msg" id="status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="card" id="templateCard" hidden>
+        <h2 data-i18n="template">Template</h2>
+        <div class="stack">
+          <select id="template" aria-label="Template"></select>
+          <p class="hint" data-i18n="template_hint"></p>
+        </div>
+      </section>
+
+      <section class="card" id="styleCard">
+        <h2 data-i18n="style">Deload style</h2>
+        <div class="seg" role="group" aria-label="Preset" id="presets"></div>
+        <p class="hint" id="presetHint" style="margin-top:10px"></p>
+        <div class="opts">
+          <label><input type="checkbox" id="reduceSets" checked> <span data-i18n="reduce_sets">Reduce sets</span></label>
+          <label><span data-i18n="round_to">Round to</span> <select id="step"></select></label>
+        </div>
+        <div class="ratios" id="ratios"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" id="insight"></section>
+
+      <section class="card" id="previewCard">
+        <h2 data-i18n="your_plan">Your plan</h2>
+        <div class="seg" role="group" aria-label="Plan type" id="modes" style="margin-bottom:12px">
+          <button data-mode="deload" aria-pressed="true" data-i18n="mode_deload"></button>
+          <button data-mode="return" aria-pressed="false" data-i18n="mode_return"></button>
+        </div>
+        <p class="hint" id="modeHint" hidden style="margin-bottom:12px"></p>
+        <div id="preview" class="empty"></div>
+        <div class="actions">
+          <button class="primary" id="save" disabled data-i18n="save"></button>
+          <button id="saveAll" disabled hidden data-i18n="save_all"></button>
+          <button id="copy" disabled data-i18n="copy"></button>
+          <button id="card" disabled data-i18n="card"></button>
+          <span class="hint" id="saveMsg" role="status"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer><span data-i18n="foot"></span> <a href="https://github.com/lucafchala/Hevy-community-update#research-basis-and-honest-limits" target="_blank" rel="noopener" data-i18n="foot_sources"></a>.</footer>
+</div>
+<script type="module" src="/deload/src/app.js"></script>
+</body>
+</html>

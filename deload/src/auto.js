@@ -1,0 +1,167 @@
+// Auto-deload: reads Hevy workout history (GET /v1/workouts shape) and recommends
+// whether to deload, which preset, and personal settings (rep zones, plate steps).
+//
+// Signals (each is a heuristic, not a diagnosis):
+//  1. Weeks of continuous loading since the last deload, vs YOUR usual block length
+//     (default 6 weeks, clamped to 4-8; block length is individual, so it is learned from your history).
+//  2. Performance regression: share of exercises whose estimated 1RM fell recently.
+//  3. Effort drift: average RPE on the same lifts rising between two windows.
+//  4. Volume ramp: last full week well above the recent average.
+//
+// A "deload week" is, in priority order: marked by the user, labelled in the workout title/notes
+// ("deload", "descarga"...), or detected from a volume drop (<= 65% of the previous 3 weeks, so a week off counts too).
+import { zoneForReps, setReps } from './deload.js';
+import { LB } from './units.js';
+
+const DAY = 86400000;
+export const weekStart = (d) => { // Monday 00:00 UTC
+  const t = new Date(d); const day = (t.getUTCDay() + 6) % 7;
+  return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - day);
+};
+const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const epley = (w, r) => w * (1 + r / 30);
+const working = (s) => s.type !== 'warmup' && Number.isFinite(s.weight_kg) && s.weight_kg > 0 && Number.isFinite(s.reps) && s.reps > 0;
+
+const DELOAD_RE = /deload|descarga|descarreg|semana leve/i;
+export const isLabelledDeload = (w) => DELOAD_RE.test(w.title ?? '') || DELOAD_RE.test(w.description ?? '') || (w.exercises ?? []).some((e) => DELOAD_RE.test(e.notes ?? ''));
+
+export function weeklySummary(workouts) {
+  const weeks = new Map();
+  for (const w of workouts) {
+    const k = weekStart(w.start_time);
+    const wk = weeks.get(k) ?? { start: k, volume: 0, sessions: 0, labelled: 0, e1rm: new Map(), rpe: new Map() };
+    wk.sessions++;
+    if (isLabelledDeload(w)) wk.labelled++;
+    for (const ex of w.exercises ?? []) for (const s of ex.sets ?? []) {
+      const id = ex.exercise_template_id ?? ex.title;
+      if (s.type !== 'warmup' && Number.isFinite(s.rpe)) (wk.rpe.get(id) ?? wk.rpe.set(id, []).get(id)).push(s.rpe);
+      if (!working(s)) continue;
+      wk.volume += s.weight_kg * s.reps;
+      if (s.reps <= 12) wk.e1rm.set(id, Math.max(wk.e1rm.get(id) ?? 0, epley(s.weight_kg, s.reps)));
+    }
+    weeks.set(k, wk);
+  }
+  if (!weeks.size) return [];
+  const keys = [...weeks.keys()].sort((a, b) => a - b); // fill empty weeks (volume 0) between first and last
+  const out = [];
+  for (let t = keys[0]; t <= keys[keys.length - 1]; t += 7 * DAY) out.push(weeks.get(t) ?? { start: t, volume: 0, sessions: 0, labelled: 0, e1rm: new Map(), rpe: new Map() });
+  return out;
+}
+
+/**
+ * Indexes (into `weeks`) of deload weeks.
+ * @param {{add?: number[], remove?: number[]}} [marks]  week-start timestamps the user marked / unmarked
+ */
+export function detectDeloads(weeks, marks = {}) {
+  const add = new Set(marks.add ?? []), remove = new Set(marks.remove ?? []);
+  const idx = [];
+  weeks.forEach((w, i) => {
+    if (remove.has(w.start)) return;
+    let hit = add.has(w.start) || (w.sessions > 0 && w.labelled / w.sessions >= 0.5);
+    if (!hit && i >= 3) { const prev = mean(weeks.slice(i - 3, i).map((x) => x.volume)); hit = prev > 0 && w.volume <= 0.65 * prev; }
+    if (hit) idx.push(i);
+  });
+  return idx;
+}
+
+const STEP_CANDIDATES = [5, 2.5, 1.25, 0.625, 5 * LB, 2.5 * LB, 1.25 * LB]; // kg increments, then lb increments
+const fits = (w, step) => Math.abs(w - Math.round(w / step) * step) <= 0.02;
+
+export function inferWeightStep(workouts) {
+  const ws = workouts.flatMap((w) => (w.exercises ?? []).flatMap((e) => e.sets ?? [])).filter(working).map((s) => s.weight_kg);
+  if (!ws.length) return 2.5;
+  return STEP_CANDIDATES.find((st) => ws.filter((w) => fits(w, st)).length / ws.length >= 0.9) ?? 1;
+}
+
+// Per-exercise loading increment: barbells load in 2.5/5 (or 5 lb), cable stacks in odd steps.
+export function inferWeightSteps(workouts) {
+  const byEx = new Map();
+  for (const w of workouts) for (const ex of w.exercises ?? []) for (const s of ex.sets ?? []) {
+    if (!working(s)) continue;
+    const id = ex.exercise_template_id ?? ex.title;
+    (byEx.get(id) ?? byEx.set(id, []).get(id)).push(s.weight_kg);
+  }
+  return Object.fromEntries([...byEx].map(([id, ws]) => [id, STEP_CANDIDATES.find((st) => ws.filter((w) => fits(w, st)).length / ws.length >= 0.9) ?? 1]));
+}
+
+// Median working reps per exercise over the last ~8 weeks -> personal zone per exercise.
+export function personalZones(workouts, now = Date.now()) {
+  const reps = new Map();
+  for (const w of workouts) {
+    if (now - Date.parse(w.start_time) > 56 * DAY) continue;
+    for (const ex of w.exercises ?? []) for (const s of ex.sets ?? []) {
+      if (s.type === 'warmup') continue;
+      const r = setReps(s); if (r == null) continue;
+      const id = ex.exercise_template_id ?? ex.title;
+      (reps.get(id) ?? reps.set(id, []).get(id)).push(r);
+    }
+  }
+  return Object.fromEntries([...reps].map(([id, r]) => [id, zoneForReps(median(r))]));
+}
+
+const best = (ws) => { const m = new Map(); for (const w of ws) for (const [id, v] of w.e1rm) m.set(id, Math.max(m.get(id) ?? 0, v)); return m; };
+const rpeOf = (ws, id) => { const v = ws.flatMap((w) => w.rpe.get(id) ?? []); return v.length >= 4 ? mean(v) : null; };
+const r1 = (n) => Math.round(n * 10) / 10;
+
+/**
+ * @param {import('./types.js').Workout[]} workouts  Hevy GET /v1/workouts shape
+ * @param {number} [now]  epoch ms (injectable for tests/backtests)
+ * @param {{marks?: {add?: number[], remove?: number[]}}} [opts]
+ * @returns {import('./types.js').Analysis}
+ */
+export function analyze(workouts, now = Date.now(), opts = {}) {
+  const weeks = weeklySummary(workouts);
+  const thisWeek = weekStart(now);
+  const full = weeks.filter((w) => w.start < thisWeek); // completed weeks only
+  const common = { weightStep: inferWeightStep(workouts), weightSteps: inferWeightSteps(workouts), zones: personalZones(workouts, now) };
+  const reasons = [], items = []; let score = 0;
+  const why = (code, params, text) => { items.push({ code, ...params }); reasons.push(text); };
+  const wk = (n) => `${n} ${n === 1 ? 'week' : 'weeks'}`;
+
+  if (full.length < 4) {
+    why('need_history', {}, 'Need at least 4 weeks of history to personalise.');
+    return { due: false, score: 0, preset: null, reasons, reasonItems: items, deloadWeeks: [], ...common };
+  }
+
+  const deloads = detectDeloads(full, opts.marks);
+  const isDeload = new Set(deloads);
+  const lastDeload = deloads.length ? deloads[deloads.length - 1] : -1;
+  const weeksSince = full.length - 1 - lastDeload; // loading weeks since (or since start)
+  const gaps = deloads.slice(1).map((d, i) => d - deloads[i]);
+  const typical = Math.min(8, Math.max(4, Math.round(median(gaps) ?? 6)));
+  const trained = full.slice(lastDeload + 1).filter((w) => w.sessions > 0).length;
+
+  if (weeksSince >= typical) { score += 2; why('block_over', { n: weeksSince, typical }, `${wk(weeksSince)} since your last deload; your usual block is ~${typical}.`); }
+  else if (weeksSince >= typical - 1) { score += 1; why('block_soon', { n: weeksSince, typical }, `${wk(weeksSince)} into a ~${typical}-week block; a deload is coming up.`); }
+  else why('block_ok', { n: weeksSince, typical }, `${wk(weeksSince)} into a ~${typical}-week block.`);
+  if (weeksSince >= 8) { score += 1; why('long_block', {}, 'Over 8 weeks without a deload.'); }
+
+  // windows of loading weeks only (deload weeks have artificially low loads/RPE)
+  const loading = full.filter((_, i) => !isDeload.has(i)).slice(-6);
+  const recent = loading.slice(-3), before = loading.slice(-6, -3);
+
+  const a = best(recent), b = best(before);
+  const shared = [...a.keys()].filter((id) => b.has(id));
+  if (shared.length >= 3) {
+    const down = shared.filter((id) => a.get(id) < 0.98 * b.get(id)).length, share = down / shared.length;
+    if (share >= 0.4) { score += 2; why('strength_down', { down, total: shared.length }, `Estimated strength is down on ${down} of ${shared.length} lifts.`); }
+    else if (share >= 0.25) { score += 1; why('strength_dip', { down, total: shared.length }, `Estimated strength dipped on ${down} of ${shared.length} lifts.`); }
+  }
+
+  // effort drift: same lifts, same-ish loading, but RPE higher
+  const diffs = [...new Set([...recent, ...before].flatMap((w) => [...w.rpe.keys()]))]
+    .map((id) => [rpeOf(recent, id), rpeOf(before, id)]).filter(([x, y]) => x != null && y != null).map(([x, y]) => x - y);
+  if (diffs.length >= 3) {
+    const shift = r1(mean(diffs));
+    if (shift >= 1) { score += 2; why('rpe_up', { shift }, `Effort is up ${shift} RPE points on the same lifts (sets are closer to failure).`); }
+    else if (shift >= 0.5) { score += 1; why('rpe_rise', { shift }, `Effort crept up ${shift} RPE points on the same lifts.`); }
+  }
+
+  const lastVol = full[full.length - 1].volume;
+  const base = mean(full.slice(-5, -1).map((w) => w.volume));
+  if (!isDeload.has(full.length - 1) && base > 0 && lastVol > 1.15 * base) { const pct = Math.round((lastVol / base - 1) * 100); score += 1; why('volume_ramp', { pct }, `Last week's volume was ${pct}% above your recent average.`); }
+
+  const preset = score <= 1 ? null : score <= 2 ? 'light' : score <= 5 ? 'standard' : 'deep';
+  return { due: preset !== null, score, preset, typicalBlock: typical, weeksSince, trainingWeeks: trained, reasons, reasonItems: items, deloadWeeks: deloads.map((i) => full[i].start), ...common };
+}
