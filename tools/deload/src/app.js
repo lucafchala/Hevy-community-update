@@ -159,6 +159,7 @@ async function finishOAuthIfCallback() {
   try { saveSession(toSession(await tokenCall({ code: cb.code }))); renderConnection(); await loadLive(); }
   catch { say(t('oauth_err'), 'err'); }
 }
+const forceDemo = new URLSearchParams(location.search).has('demo'); // /deload/?demo always opens on sample data
 async function initOAuth() {
   try {
     const c = await (await fetch('/oauth/config', { cache: 'no-store' })).json();
@@ -166,7 +167,7 @@ async function initOAuth() {
   } catch { /* static hosting without the Worker: API key / paste only */ }
   renderConnection();
   await finishOAuthIfCallback();
-  if (session && !S.live) { document.querySelector('[data-src="api"]')?.click(); loadLive(); }
+  if (session && !S.live && !forceDemo) { document.querySelector('[data-src="api"]')?.click(); loadLive(); }
 }
 initOAuth();
 $('loadPaste').onclick = () => {
