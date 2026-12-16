@@ -1,0 +1,17 @@
+# Cloudflare Worker: static site (dist/) + /v1/* proxy to the Hevy API.
+name = "hevy-deload-planner"
+main = "worker/index.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+# Serve assets first for non-/v1 paths; the Worker handles /v1/* and /healthz.
+run_worker_first = ["/v1/*", "/healthz"]
+
+# Put it on your domain (the domain must be a zone in your Cloudflare account). Uncomment and edit:
+# routes = [{ pattern = "deload.example.com", custom_domain = true }]
+
+# Only needed if the site is hosted elsewhere and this Worker is just the proxy:
+# [vars]
+# ALLOWED_ORIGIN = "https://your-site.example"

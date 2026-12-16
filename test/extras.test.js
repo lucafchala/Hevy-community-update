@@ -48,8 +48,11 @@ test('chart renders an svg with a deload marker and a strength line', () => {
 test('worker: CORS preflight, path allowlist, key required, forwards key only', async () => {
   const opt = await worker.fetch(new Request('https://p.dev/v1/workouts', { method: 'OPTIONS' }));
   assert.equal(opt.status, 204);
-  assert.equal(opt.headers.get('access-control-allow-origin'), '*');
-  assert.equal((await worker.fetch(new Request('https://p.dev/other'))).status, 404);
+  assert.equal(opt.headers.get('access-control-allow-origin'), 'https://p.dev'); // same-origin by default
+  assert.equal((await worker.fetch(new Request('https://p.dev/other'))).status, 404); // no assets bound
+  assert.equal(await (await worker.fetch(new Request('https://p.dev/healthz'))).text(), 'ok');
+  const asset = await worker.fetch(new Request('https://p.dev/'), { ASSETS: { fetch: async () => new Response('<html>') } });
+  assert.equal(await asset.text(), '<html>');
   assert.equal((await worker.fetch(new Request('https://p.dev/v1/workouts'))).status, 401);
 
   let seen;

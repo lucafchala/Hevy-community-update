@@ -4,3 +4,4 @@ node_modules/
 # personal workout exports: never commit
 *.workouts.json
 workouts*.json
+dist/

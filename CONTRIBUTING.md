@@ -20,7 +20,8 @@ npm run coach -- workouts.json [--routine r.json] [--preset standard] [--sets]
 | `src/demo.js` | Deterministic synthetic history (used by the UI and the tests) |
 | `src/app.js`, `index.html`, `styles.css` | UI only; no logic that isn't also reachable from the pure modules |
 | `bin/deload.mjs` | CLI for scripts and AI agents |
-| `worker/` | Optional Cloudflare Worker CORS proxy for the Hevy API |
+| `worker/`, `wrangler.toml` | Cloudflare Worker: serves `dist/` and proxies `/v1/*` to the Hevy API |
+| `scripts/` | `serve.mjs` (dev server), `build.mjs` (-> `dist/`), `check.mjs` |
 | `test/` | `*.test.js`, run with `node --test` |
 | `.claude/skills/deload-coach/` | Agent playbook for Claude using the Hevy MCP |
 

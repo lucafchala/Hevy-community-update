@@ -31,14 +31,26 @@ No dependencies, no build step. Node 20+. Static files, so it also works on GitH
 
 1. Get an API key (Hevy Pro): https://developers.hevy.com/
 2. Open the **Hevy** tab, paste the key, **Connect & analyze**.
-3. If the browser blocks the call (CORS), deploy the included proxy and paste its URL under *Connection settings*:
+3. Hosted version (below) proxies the API on the same origin, so there is nothing to configure. If you host the static files
+   elsewhere and the browser blocks the call (CORS), deploy the Worker and paste its URL under *Connection settings*
+   (set `ALLOWED_ORIGIN` in `wrangler.toml` to your site's origin).
+
+The proxy only forwards `/v1/*` with your `api-key` header; it stores and logs nothing. Run your own copy.
+Direct browser calls to the Hevy API are **not verified** by this project; the Worker path is tested locally and in unit tests.
+
+### Deploy on Cloudflare (your domain)
+
+One Worker serves the site and proxies the API, so site and API share an origin.
 
 ```
-cd worker && npx wrangler deploy      # optionally set ALLOWED_ORIGIN in wrangler.toml
+npm install
+npx wrangler login                 # or export CLOUDFLARE_API_TOKEN=... (Workers Scripts: Edit, plus Zone/DNS if using a custom domain)
+# edit wrangler.toml: uncomment routes and set your hostname, e.g. deload.yourdomain.com
+npm run deploy
 ```
 
-The Worker only forwards `/v1/*` with your `api-key` header; it stores and logs nothing. Run your own copy.
-Direct browser access to the Hevy API is **not verified** by this project; the proxy path is covered by tests.
+The domain must be a zone in your Cloudflare account; `custom_domain = true` creates the DNS record and certificate.
+Local preview of the exact deployment: `npm run worker:dev`.
 
 ### CLI and AI agents
 
