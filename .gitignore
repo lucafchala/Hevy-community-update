@@ -5,3 +5,5 @@ node_modules/
 *.workouts.json
 workouts*.json
 dist/
+brag-output/work/frames/
+brag-output/work/music.wav

@@ -1,0 +1,1 @@
+Stalled for weeks? I built a free, open-source Deload Planner for Hevy: it checks your history against your own usual block, then scales weight, reps and sets to how many reps you actually do. Low-rep lifts keep their reps and only lose weight.
