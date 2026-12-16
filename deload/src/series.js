@@ -1,5 +1,5 @@
 // Weekly series for charting: volume, sessions, a relative strength index and deload flags.
-import { weeklySummary, detectDeloads, weekStart } from './auto.js';
+import { weeklySummary, detectDeloads, weekStart, currentPeriod } from './auto.js';
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
@@ -8,7 +8,7 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.leng
  * @returns {{start:number, volume:number, sessions:number, strength:number|null, deload:boolean, partial:boolean}[]}
  */
 export function buildSeries(workouts, now = Date.now(), opts = {}) {
-  const weeks = weeklySummary(workouts);
+  const weeks = currentPeriod(weeklySummary(workouts)); // skip history before a long break
   const cur = weekStart(now);
   const full = weeks.filter((w) => w.start < cur);
   const deloads = new Set(detectDeloads(full, opts.marks));
