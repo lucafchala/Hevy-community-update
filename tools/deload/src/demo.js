@@ -31,3 +31,22 @@ export function demoWorkouts(now = Date.now()) {
   }
   return out.sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
 }
+
+// Demo routines in a folder ("program") plus one loose routine, so the program picker and day tabs can be tried too.
+const R = (id, title, folder_id, ids) => ({
+  id, title, folder_id,
+  exercises: ids.map((k) => {
+    const L = LIFTS[k], work = round(L.w * 1.1, k === 'curl' ? 1 : 2.5);
+    const sets = Array.from({ length: k === 'curl' ? 3 : 4 }, () => (k === 'curl'
+      ? { type: 'normal', weight_kg: work, reps: null, rep_range: { start: 12, end: 15 } }
+      : { type: 'normal', weight_kg: work, reps: L.reps }));
+    return { exercise_template_id: k, title: L.title, sets: [{ type: 'warmup', weight_kg: round(work * 0.5, 2.5), reps: 8 }, ...sets] };
+  }),
+});
+export const demoFolders = () => [{ id: 'demo-ul', title: 'Upper / Lower' }];
+export const demoRoutines = () => [
+  R('r1', 'Upper A', 'demo-ul', ['bench', 'row', 'curl']),
+  R('r2', 'Lower', 'demo-ul', ['squat', 'row']),
+  R('r3', 'Upper B', 'demo-ul', ['bench', 'curl']),
+  R('r4', 'Full body', null, ['squat', 'bench', 'row']),
+];
