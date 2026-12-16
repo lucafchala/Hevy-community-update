@@ -9,7 +9,7 @@ import { backtest } from './backtest.js';
 import { demoWorkouts, demoRoutines, demoFolders } from './demo.js';
 import { cardModel, drawCard } from './card.js';
 import { fmtWeight, stepChoices } from './units.js';
-import { groupPrograms, repsText, exerciseDelta } from './programs.js';
+import { groupPrograms, repsText, exerciseDelta, volumeDelta } from './programs.js';
 import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, authHeaders, rememberState, takeState, SESSION_KEY } from './oauth.js';
 import { t, setLang, getLang, detectLang, LANGS, reasonText } from './i18n.js';
 
@@ -314,6 +314,7 @@ function renderPresets() {
 function renderCustom() {
   const c = S.custom;
   $('cLoad').value = Math.round((1 - c.weight) * 100); $('cReps').value = Math.round((1 - c.reps) * 100); $('cSets').value = Math.round((1 - c.sets) * 100);
+  const vol = Math.round((1 - c.weight * c.reps * c.sets) * 100); $('cVol').value = vol; $('vVol').textContent = vol ? `−${vol}%` : t('cut_none');
   $('vLoad').textContent = cutText(c.weight); $('vReps').textContent = cutText(c.reps); $('vSets').textContent = cutText(c.sets);
 }
 const onCustom = () => {
@@ -321,6 +322,18 @@ const onCustom = () => {
   store.set('deload.custom', S.custom); S.presetTouched = true; renderCustom(); renderPlan();
 };
 ['cLoad', 'cReps', 'cSets'].forEach((id) => { $(id).oninput = onCustom; });
+// The Volume slider scales the whole profile: every cut moves in proportion, so the mix you chose is kept.
+const LIMITS = { weight: 0.5, reps: 0.4, sets: 0.2 };
+$('cVol').oninput = () => {
+  const target = 1 - $('cVol').value / 100, c = S.custom, cur = c.weight * c.reps * c.sets;
+  if (target >= 0.999) S.custom = { weight: 1, reps: 1, sets: 1 };
+  else {
+    const base = cur >= 0.999 ? { weight: 0.92, reps: 0.95, sets: 0.85 } : c; // from "no cut", start with a mild mix
+    const k = Math.log(target) / Math.log(base.weight * base.reps * base.sets);
+    S.custom = Object.fromEntries(Object.entries(base).map(([key, m]) => [key, Math.min(1, Math.max(LIMITS[key], m ** k))]));
+  }
+  store.set('deload.custom', S.custom); S.presetTouched = true; renderCustom(); renderPlan();
+};
 
 function stepOpts() {
   const a = S.analysis, sel = $('step').value;
@@ -359,13 +372,16 @@ function renderPlan() {
   $('styleBox').classList.toggle('off', S.mode === 'return');
   $('modeHint').hidden = S.mode !== 'return'; $('modeHint').textContent = t('return_hint');
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  const tv = out ? volumeDelta(S.routine.exercises, out) : null;
+  $('volTotal').hidden = tv === null; if (tv !== null) $('volTotal').innerHTML = `${t('vol_total')}: <b>${tv ? signed(tv) + '%' : t('cut_none')}</b>`;
   if (!out) { $('preview').innerHTML = `<div class="empty">${t('pick_template')}</div>`; return; }
   $('preview').innerHTML = out.map((e, i) => {
-    const before = S.routine.exercises[i].sets, d = exerciseDelta(before, e.sets);
+    const before = S.routine.exercises[i].sets, d = exerciseDelta(before, e.sets), vd = volumeDelta([{ sets: before }], [{ sets: e.sets }]);
     const zone = e.deload.zone ? t('z_' + e.deload.zone) : t('zone_timed');
     const chips = [
       d.weightPct ? t('chip_weight', { p: signed(d.weightPct) + '%' }) : '',
       d.sets ? t('chip_sets', { n: Math.abs(d.sets), d: signed(d.sets) }) : '',
+      vd ? t('chip_volume', { p: signed(vd) + '%' }) : '',
     ].filter(Boolean).map((c) => `<span class="chip">${esc(c)}</span>`).join('');
     const rows = before.map((b0, k) => ({ b: b0, a: e.sets[k], label: b0.type === 'warmup' ? 'W' : String(before.slice(0, k + 1).filter((x) => x.type !== 'warmup').length) }));
     return `<article class="ex"><header><span class="av" style="--h:${hue(e.title ?? '')}" aria-hidden="true">${esc(initials(e.title ?? ''))}</span>

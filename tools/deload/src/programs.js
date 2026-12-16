@@ -1,4 +1,6 @@
 // Pure helpers for the guided flow: group routines into "programs" (Hevy folders) and summarise sets for display.
+import { setReps } from './deload.js';
+
 const working = (sets) => (sets ?? []).filter((s) => s.type !== 'warmup');
 const sameSet = (a, b) => a.weight_kg === b.weight_kg && a.reps === b.reps
   && a.rep_range?.start === b.rep_range?.start && a.rep_range?.end === b.rep_range?.end;
@@ -53,4 +55,16 @@ export function groupPrograms(templates, folders = [], skipTitles = []) {
   const recent = templates.filter((x) => x.kind === 'workout');
   if (recent.length) out.push({ id: 'recent', kind: 'recent', name: null, items: recent });
   return out;
+}
+
+/** Volume load of a list of sets: sum of weight (kg) x reps over working sets that have both (bodyweight and timed sets are skipped). */
+export function volumeLoad(sets) {
+  return working(sets).reduce((sum, s) => { const r = setReps(s); return sum + (s.weight_kg > 0 && r ? s.weight_kg * r : 0); }, 0);
+}
+
+/** Change in volume load from `before` to `after` exercises, as a rounded percent (null if there is no loaded work to compare). */
+export function volumeDelta(before, after) {
+  const sum = (exs) => exs.reduce((t, e) => t + volumeLoad(e.sets), 0);
+  const b = sum(before), a = sum(after);
+  return b > 0 ? Math.round((a / b - 1) * 100) : null;
 }
