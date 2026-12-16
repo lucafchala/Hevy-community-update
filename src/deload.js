@@ -1,0 +1,145 @@
+// Hevy Deload Planner - core logic (no dependencies, works in browser and Node).
+//
+// Idea: a deload should match how the lifter actually trains.
+//   - Low-rep (strength) work: keep reps, only reduce the weight.
+//   - Moderate-rep work: trim weight a little and reps a little.
+//   - High-rep work: trim weight less, cut reps more (the reps are what is fatiguing).
+//
+// Evidence the ratios are anchored to (see README for caveats):
+//   * Bell et al. 2023, Sports Med Open - Delphi consensus on deloading in strength/physique
+//     sports: ~1 week, reduce load and/or volume/effort, not stop training entirely.
+//   * Bosquet et al. 2013, Med Sci Sports Exerc - tapering meta-analysis: best results from
+//     ~41-60% volume reduction while keeping intensity and frequency.
+//   * Bickel et al. 2011; Spiering et al. 2021 - strength is maintained for weeks with large
+//     volume cuts as long as intensity (load) stays high; hence low-rep work keeps reps.
+//   * Coleman et al. 2024, PeerJ - a one-week deload did not impair hypertrophy.
+//   * Schoenfeld et al. 2017 - hypertrophy is similar across ~30-80% 1RM when sets are taken
+//     close to failure; so high-rep work can drop load a bit and reps more.
+
+export const ZONES = {
+  strength: { label: 'Strength (1-5 reps)', max: 5 },
+  moderate: { label: 'Moderate (6-12 reps)', max: 12 },
+  high: { label: 'High rep (13+ reps)', max: Infinity },
+};
+
+// weight / reps are multipliers applied to the normal prescription.
+export const PRESETS = {
+  light: {
+    label: 'Light',
+    blurb: 'Short fatigue dip, e.g. 4-5 week blocks that still feel good.',
+    strength: { weight: 0.9, reps: 1 },
+    moderate: { weight: 0.9, reps: 0.9 },
+    high: { weight: 0.95, reps: 0.85 },
+  },
+  standard: {
+    label: 'Standard (recommended)',
+    blurb: 'Default for a scheduled deload after ~6 weeks of hard training.',
+    strength: { weight: 0.85, reps: 1 },
+    moderate: { weight: 0.9, reps: 0.8 },
+    high: { weight: 0.9, reps: 0.7 },
+  },
+  deep: {
+    label: 'Deep',
+    blurb: 'Accumulated fatigue, poor recovery, or returning from a rough patch.',
+    strength: { weight: 0.8, reps: 1 },
+    moderate: { weight: 0.85, reps: 0.7 },
+    high: { weight: 0.85, reps: 0.6 },
+  },
+};
+
+export function zoneForReps(reps) {
+  if (reps <= ZONES.strength.max) return 'strength';
+  if (reps <= ZONES.moderate.max) return 'moderate';
+  return 'high';
+}
+
+function median(nums) {
+  const s = [...nums].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// Reps for a set: explicit reps, else midpoint of the rep range, else null.
+export function setReps(set) {
+  if (Number.isFinite(set.reps)) return set.reps;
+  const r = set.rep_range;
+  if (r && Number.isFinite(r.start) && Number.isFinite(r.end)) return (r.start + r.end) / 2;
+  return null;
+}
+
+const isWorking = (s) => s.type !== 'warmup';
+
+export function classifyExercise(exercise) {
+  const reps = exercise.sets.filter(isWorking).map(setReps).filter((r) => r !== null);
+  if (!reps.length) return null; // time/distance based: leave alone
+  return zoneForReps(median(reps));
+}
+
+export function roundToStep(value, step) {
+  if (!step) return value;
+  const out = Math.round(value / step) * step;
+  return Math.round(out * 1000) / 1000;
+}
+
+function scaleRepRange(range, ratio) {
+  if (!range) return range;
+  const scale = (v) => (Number.isFinite(v) ? Math.max(1, Math.round(v * ratio)) : v);
+  return { start: scale(range.start), end: scale(range.end) };
+}
+
+// Returns a new routine exercise list with deload applied (input is not mutated).
+// opts: { preset: 'light'|'standard'|'deep', weightStep: number (kg), keepWarmups: true }
+export function deloadExercises(exercises, opts = {}) {
+  const preset = PRESETS[opts.preset ?? 'standard'];
+  if (!preset) throw new Error(`Unknown preset: ${opts.preset}`);
+  const step = opts.weightStep ?? 2.5;
+
+  return exercises.map((ex) => {
+    // personal override (from workout history) wins over the routine's own reps
+    const zone = classifyExercise(ex) && (opts.zoneOverrides?.[ex.exercise_template_id] ?? classifyExercise(ex));
+    if (!zone) return { ...structuredClone(ex), deload: { zone: null, weight: 1, reps: 1 } };
+    const { weight, reps } = preset[zone];
+
+    const sets = ex.sets.map((s) => {
+      const copy = structuredClone(s);
+      if (!isWorking(s)) return copy; // warm-ups untouched
+      if (Number.isFinite(copy.weight_kg)) {
+        const scaled = roundToStep(copy.weight_kg * weight, step);
+        // never round a loaded set up to the original or down to zero
+        copy.weight_kg = copy.weight_kg > 0 ? Math.min(Math.max(scaled, step), copy.weight_kg) : copy.weight_kg;
+      }
+      if (reps !== 1) {
+        if (Number.isFinite(copy.reps)) copy.reps = Math.max(1, Math.round(copy.reps * reps));
+        copy.rep_range = scaleRepRange(copy.rep_range, reps);
+      }
+      return copy;
+    });
+    return { ...structuredClone(ex), sets, deload: { zone, weight, reps } };
+  });
+}
+
+// Body for POST /v1/routines. Strips response-only fields.
+export function toCreateRoutineBody(routine, exercises, presetKey) {
+  return {
+    routine: {
+      title: `${routine.title} - Deload (${PRESETS[presetKey].label.split(' ')[0]})`,
+      folder_id: routine.folder_id ?? null,
+      notes: `Deload week. Weights/reps scaled by training zone. ${routine.notes ?? ''}`.trim(),
+      exercises: exercises.map((ex) => ({
+        exercise_template_id: ex.exercise_template_id,
+        superset_id: ex.superset_id ?? null,
+        rest_seconds: ex.rest_seconds ?? null,
+        notes: ex.notes ?? null,
+        sets: ex.sets.map((s) => ({
+          type: s.type,
+          weight_kg: s.weight_kg ?? null,
+          reps: s.reps ?? null,
+          distance_meters: s.distance_meters ?? null,
+          duration_seconds: s.duration_seconds ?? null,
+          custom_metric: s.custom_metric ?? null,
+          rep_range: s.rep_range ?? null,
+        })),
+      })),
+    },
+  };
+}
