@@ -27,6 +27,7 @@ export const PRESETS = {
   light: {
     label: 'Light',
     blurb: 'Short fatigue dip, e.g. 4-5 week blocks that still feel good.',
+    sets: 0.8,
     strength: { weight: 0.9, reps: 1 },
     moderate: { weight: 0.9, reps: 0.9 },
     high: { weight: 0.95, reps: 0.85 },
@@ -34,6 +35,7 @@ export const PRESETS = {
   standard: {
     label: 'Standard (recommended)',
     blurb: 'Default for a scheduled deload after ~6 weeks of hard training.',
+    sets: 0.67,
     strength: { weight: 0.85, reps: 1 },
     moderate: { weight: 0.9, reps: 0.8 },
     high: { weight: 0.9, reps: 0.7 },
@@ -41,6 +43,7 @@ export const PRESETS = {
   deep: {
     label: 'Deep',
     blurb: 'Accumulated fatigue, poor recovery, or returning from a rough patch.',
+    sets: 0.5,
     strength: { weight: 0.8, reps: 1 },
     moderate: { weight: 0.85, reps: 0.7 },
     high: { weight: 0.85, reps: 0.6 },
@@ -87,8 +90,15 @@ function scaleRepRange(range, ratio) {
   return { start: scale(range.start), end: scale(range.end) };
 }
 
+// Keep the first N working sets (freshest, usually heaviest); never go below 2 sets when there were 2+.
+export function reducedSetCount(n, ratio) {
+  if (n <= 1) return n;
+  return Math.min(n, Math.max(2, Math.round(n * ratio)));
+}
+
 // Returns a new routine exercise list with deload applied (input is not mutated).
-// opts: { preset: 'light'|'standard'|'deep', weightStep: number (kg), keepWarmups: true }
+// opts: { preset, weightStep (kg), stepOverrides, zoneOverrides, reduceSets: bool }
+// reduceSets also drops trailing working sets (preset.sets ratio); weight/rep ratios are unchanged.
 export function deloadExercises(exercises, opts = {}) {
   const preset = PRESETS[opts.preset ?? 'standard'];
   if (!preset) throw new Error(`Unknown preset: ${opts.preset}`);
@@ -115,7 +125,14 @@ export function deloadExercises(exercises, opts = {}) {
       }
       return copy;
     });
-    return { ...structuredClone(ex), sets, deload: { zone, weight, reps } };
+    let outSets = sets;
+    if (opts.reduceSets) {
+      const keep = reducedSetCount(sets.filter(isWorking).length, preset.sets);
+      let seen = 0;
+      outSets = sets.filter((s) => !isWorking(s) || ++seen <= keep);
+      outSets.forEach((s, i) => { if ('index' in s) s.index = i; });
+    }
+    return { ...structuredClone(ex), sets: outSets, deload: { zone, weight, reps, sets: opts.reduceSets ? preset.sets : 1 } };
   });
 }
 

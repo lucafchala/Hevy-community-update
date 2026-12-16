@@ -71,3 +71,27 @@ test('create body shape', () => {
   assert.equal(body.routine.exercises[0].sets[1].weight_kg, 85);
   assert.ok(!('deload' in body.routine.exercises[0]));
 });
+
+import { reducedSetCount } from '../src/deload.js';
+test('reducedSetCount', () => {
+  assert.equal(reducedSetCount(3, 0.67), 2);
+  assert.equal(reducedSetCount(4, 0.67), 3);
+  assert.equal(reducedSetCount(2, 0.5), 2);
+  assert.equal(reducedSetCount(1, 0.5), 1);
+});
+
+test('reduceSets drops trailing working sets, keeps warm-ups and reindexes', () => {
+  const e = { exercise_template_id: 'x', sets: [
+    { index: 0, type: 'warmup', weight_kg: 20, reps: 8 },
+    { index: 1, type: 'normal', weight_kg: 100, reps: 5 },
+    { index: 2, type: 'normal', weight_kg: 100, reps: 5 },
+    { index: 3, type: 'normal', weight_kg: 100, reps: 5 },
+    { index: 4, type: 'normal', weight_kg: 100, reps: 5 },
+  ] };
+  const [out] = deloadExercises([e], { preset: 'standard', reduceSets: true });
+  assert.equal(out.sets.filter((s) => s.type !== 'warmup').length, 3); // 4 * 0.67 -> 3
+  assert.deepEqual(out.sets.map((s) => s.index), [0, 1, 2, 3]);
+  assert.equal(out.sets[0].type, 'warmup');
+  const [off] = deloadExercises([e], { preset: 'standard' });
+  assert.equal(off.sets.length, 5); // off by default
+});

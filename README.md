@@ -14,7 +14,7 @@ You pick one deload style; the ratios come from the exercise's zone:
 | 6-12 (moderate) | −10% / −10% | −10% / −20% | −15% / −30% |
 | 13+ (high rep) | −5% / −15% | −10% / −30% | −15% / −40% |
 
-(weight / reps). Set count is unchanged; timed or distance-only exercises are left alone. Weights are rounded
+(weight / reps). Set count is unchanged unless "reduce sets" is on (Light ~80%, Standard ~⅔, Deep ~½ of working sets, minimum 2, trailing sets dropped, warm-ups kept); timed or distance-only exercises are left alone. Weights are rounded
 to your plate step and never rounded up above the original.
 
 ## Research basis (and honest limits)

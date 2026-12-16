@@ -58,6 +58,9 @@
     <h2>2. Choose deload</h2>
     <div class="presets" id="presets"></div>
     <div class="row" style="margin-top:12px">
+      <label><input type="checkbox" id="reduceSets" checked> Also reduce sets (Light ~80%, Standard ~⅔, Deep ~½ of working sets, min 2)</label>
+    </div>
+    <div class="row">
       <label>Round weights to <select id="step"><option value="2.5">2.5 kg</option><option value="1">1 kg</option><option value="5">5 kg</option><option value="1.25">1.25 kg</option></select></label>
     </div>
     <table id="ratios"></table>
@@ -96,7 +99,7 @@ const fmtSets = (sets) => sets.filter((s) => s.type !== 'warmup')
 
 function render() {
   if (!routine) return;
-  const out = deloadExercises(routine.exercises, { preset, weightStep: +$('step').value, zoneOverrides, stepOverrides });
+  const out = deloadExercises(routine.exercises, { preset, weightStep: +$('step').value, zoneOverrides, stepOverrides, reduceSets: $('reduceSets').checked });
   $('preview').className = '';
   $('preview').innerHTML = `<table><tr><th>Exercise</th><th>Zone</th><th>Before</th><th>After</th></tr>` +
     out.map((e, i) => `<tr><td>${e.title ?? e.exercise_template_id}</td><td><span class="tag">${e.deload.zone ?? 'timed'}</span></td>
@@ -104,7 +107,7 @@ function render() {
   $('save').disabled = $('copy').disabled = false;
   render.out = out;
 }
-$('step').onchange = render;
+$('step').onchange = $('reduceSets').onchange = render;
 
 function pick(r) { routine = r; render(); status(`Loaded “${r.title ?? 'routine'}”.`, 'ok'); }
 
