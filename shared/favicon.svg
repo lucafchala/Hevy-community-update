@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#2f6bff"/>
+  <!-- barbell with plates stepping down in size: lighter load, a deload -->
+  <rect x="9" y="29" width="46" height="6" rx="3" fill="#fff"/>
+  <rect x="11" y="13" width="8" height="38" rx="3" fill="#fff"/>
+  <rect x="21" y="19" width="7" height="26" rx="3" fill="#fff" opacity=".9"/>
+  <rect x="36" y="23" width="7" height="18" rx="3" fill="#fff" opacity=".9"/>
+  <rect x="45" y="27" width="8" height="10" rx="3" fill="#fff"/>
+</svg>

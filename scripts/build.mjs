@@ -1,11 +1,16 @@
-// Assembles the deployable site into dist/. URLs mirror the repo: / (hub), /deload/ (tool), /shared/ (theme).
-// Plain ES modules: no bundling. Add a new tool = add a folder with its own index.html and list it in TOOLS.
-import { cpSync, rmSync, mkdirSync } from 'node:fs';
+// Assembles the deployable site into dist/. URLs: / (hub, from site/), /shared/ (theme + icons) and /<tool>/ for each
+// folder in tools/. Plain files, no bundling. Add a tool = add tools/<name>/ with an index.html (see CONTRIBUTING.md).
+import { cpSync, rmSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 
-const TOOLS = ['deload'];
+// Not published: tests, the CLI, docs and markdown stay in the repo only.
+const PRIVATE = new Set(['test', 'bin', 'docs']);
+const publish = (src) => { const p = src.split(/[\\/]/).slice(2); return !(p.length && (PRIVATE.has(p[0]) || p[p.length - 1].endsWith('.md'))); };
+
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist', { recursive: true });
-cpSync('index.html', 'dist/index.html');
+cpSync('site', 'dist', { recursive: true });
 cpSync('shared', 'dist/shared', { recursive: true });
-for (const t of TOOLS) cpSync(t, `dist/${t}`, { recursive: true });
-console.log('built dist/');
+cpSync('shared/favicon.ico', 'dist/favicon.ico');
+const tools = readdirSync('tools').filter((t) => statSync(`tools/${t}`).isDirectory());
+for (const t of tools) cpSync(`tools/${t}`, `dist/${t}`, { recursive: true, filter: publish });
+console.log(`built dist/ (${tools.join(', ')})`);

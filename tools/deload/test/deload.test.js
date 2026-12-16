@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deloadExercises, classifyExercise, zoneForReps, toCreateRoutineBody } from '../deload/src/deload.js';
+import { deloadExercises, classifyExercise, zoneForReps, toCreateRoutineBody } from '../src/deload.js';
 
 const ex = (reps, weight, extra = {}) => ({
   exercise_template_id: 'x',
@@ -72,7 +72,7 @@ test('create body shape', () => {
   assert.ok(!('deload' in body.routine.exercises[0]));
 });
 
-import { reducedSetCount } from '../deload/src/deload.js';
+import { reducedSetCount } from '../src/deload.js';
 test('reducedSetCount', () => {
   assert.equal(reducedSetCount(3, 0.67), 2);
   assert.equal(reducedSetCount(4, 0.67), 3);
