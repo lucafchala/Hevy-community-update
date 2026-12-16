@@ -17,6 +17,7 @@
   .seg button { border:0; background:transparent; padding:7px 6px; font-size:14px; border-radius:8px; color:var(--mut); }
   .seg button[aria-pressed=true] { background:var(--card); color:var(--fg); box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:600; }
   .hint { color:var(--mut); font-size:13px; margin:0; }
+  .sample-banner { background:var(--warn-soft); color:var(--warn); border:1px solid var(--line); border-radius:var(--r); padding:10px 14px; font-size:13px; font-weight:600; }
   .msg { font-size:13px; min-height:18px; margin:0; } .msg.err { color:#d33; } .msg.ok { color:var(--ok); }
   details summary { cursor:pointer; color:var(--mut); font-size:13px; }
   .pill { display:inline-block; font-size:12px; font-weight:600; padding:3px 10px; border-radius:99px; }
