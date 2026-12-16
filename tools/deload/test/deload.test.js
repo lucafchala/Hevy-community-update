@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deloadExercises, classifyExercise, zoneForReps, toCreateRoutineBody } from '../src/deload.js';
+import { deloadExercises, classifyExercise, zoneForReps, toCreateRoutineBody, cleanRepRange } from '../src/deload.js';
 
 const ex = (reps, weight, extra = {}) => ({
   exercise_template_id: 'x',
@@ -94,4 +94,16 @@ test('reduceSets drops trailing working sets, keeps warm-ups and reindexes', () 
   assert.equal(out.sets[0].type, 'warmup');
   const [off] = deloadExercises([e], { preset: 'standard' });
   assert.equal(off.sets.length, 5); // off by default
+});
+
+test('save body: open-ended rep ranges become two whole numbers (Hevy rejects null start/end)', () => {
+  assert.deepEqual(cleanRepRange({ start: null, end: 12 }), { start: 12, end: 12 });
+  assert.deepEqual(cleanRepRange({ start: 8, end: null }), { start: 8, end: 8 });
+  assert.deepEqual(cleanRepRange({ start: 6.4, end: 8.2 }), { start: 6, end: 8 });
+  assert.equal(cleanRepRange({ start: null, end: null }), null);
+  assert.equal(cleanRepRange(undefined), null);
+  const r = { title: 'R', exercises: [{ exercise_template_id: 'X', sets: [{ type: 'normal', weight_kg: 50, reps: null, rep_range: { start: null, end: 12 } }] }] };
+  const body = toCreateRoutineBody(r, deloadExercises(r.exercises), 'standard');
+  const set = body.routine.exercises[0].sets[0];
+  assert.ok(Number.isInteger(set.rep_range.start) && Number.isInteger(set.rep_range.end));
 });
