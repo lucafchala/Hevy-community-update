@@ -119,7 +119,7 @@ $('loadPaste').onclick = () => {
 // ---------- insight: verdict, chart (tap to mark deloads), backtest ----------
 function toggleMark(start) {
   const m = S.marks, has = (arr) => arr.includes(start), drop = (arr) => arr.filter((x) => x !== start);
-  const isDeload = buildSeries(S.workouts, Date.now(), { marks: m }).find((s) => s.start === start)?.deload;
+  const isDeload = buildSeries(S.workouts, Date.now(), { marks: m, keepBreaks: true }).find((s) => s.start === start)?.deload;
   if (isDeload) { if (has(m.add)) m.add = drop(m.add); else m.remove = [...m.remove, start]; }
   else if (has(m.remove)) m.remove = drop(m.remove);
   else m.add = [...m.add, start];
@@ -138,8 +138,8 @@ function renderInsight() {
   const a = S.analysis, el = $('insight');
   if (!a) { el.innerHTML = `<h2>${t('need_q')}</h2><div class="empty">${t('need_empty')}</div>`; return; }
   const narrow = window.innerWidth < 600;
-  const all = buildSeries(S.workouts, Date.now(), { marks: S.marks });
-  const series = all.slice(narrow ? -10 : -24); // recent weeks only; the chart stays readable for long histories
+  const all = buildSeries(S.workouts, Date.now(), { marks: S.marks, keepBreaks: true });
+  const series = all; // the chart follows the chosen range
   const rows = backtest(S.workouts, Date.now(), narrow ? 12 : 16, { marks: S.marks });
   const hasMarks = S.marks.add.length + S.marks.remove.length > 0;
   const rangeBar = `<div class="rangebar"><label>${t('range_label')}
