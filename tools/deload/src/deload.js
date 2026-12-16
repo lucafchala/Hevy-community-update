@@ -52,6 +52,17 @@ export const PRESETS = {
   },
 };
 
+/**
+ * A personal profile: one set of multipliers for every lift, chosen by the user instead of by rep zone.
+ * @param {{weight?: number, reps?: number, sets?: number}} c  multipliers; each is clamped to a sane range
+ */
+export function customPreset(c = {}) {
+  const f = (v, lo, d) => (Number.isFinite(v) ? Math.min(1, Math.max(lo, v)) : d);
+  const weight = f(c.weight, 0.5, 0.9), reps = f(c.reps, 0.4, 0.9), sets = f(c.sets, 0.2, 0.67);
+  const z = { weight, reps };
+  return { label: 'Custom', sets, strength: { ...z }, moderate: { ...z }, high: { ...z } };
+}
+
 export function zoneForReps(reps) {
   if (reps <= ZONES.strength.max) return 'strength';
   if (reps <= ZONES.moderate.max) return 'moderate';
@@ -108,8 +119,9 @@ export function reducedSetCount(n, ratio) {
  * @returns {(import('./types.js').Exercise & {deload: {zone: string|null, weight: number, reps: number, sets: number}})[]}
  */
 export function deloadExercises(exercises, opts = {}) {
-  const preset = PRESETS[opts.preset ?? 'standard'];
+  const preset = opts.custom ? customPreset(opts.custom) : PRESETS[opts.preset ?? 'standard'];
   if (!preset) throw new Error(`Unknown preset: ${opts.preset}`);
+  if (opts.custom) opts = { ...opts, reduceSets: true }; // the profile's sets slider is the volume cut (100% = keep every set)
   const step = opts.weightStep ?? 2.5;
 
   return exercises.map((ex) => {
@@ -182,7 +194,7 @@ export function cleanRepRange(r) {
 export function toCreateRoutineBody(routine, exercises, presetKey, extra = {}) {
   return {
     routine: {
-      title: extra.title ?? `${routine.title} - Deload (${PRESETS[presetKey].label.split(' ')[0]})`,
+      title: extra.title ?? `${routine.title} - Deload (${(PRESETS[presetKey]?.label ?? 'Custom').split(' ')[0]})`,
       folder_id: extra.folderId ?? routine.folder_id ?? null,
       notes: extra.notes ?? `Deload week. Weights/reps scaled by training zone. ${routine.notes ?? ''}`.trim(),
       exercises: exercises.map((ex) => ({

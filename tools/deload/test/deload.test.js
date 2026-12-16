@@ -107,3 +107,19 @@ test('save body: open-ended rep ranges become two whole numbers (Hevy rejects nu
   const set = body.routine.exercises[0].sets[0];
   assert.ok(Number.isInteger(set.rep_range.start) && Number.isInteger(set.rep_range.end));
 });
+
+import { customPreset } from '../src/deload.js';
+test('custom profile: the user picks load, reps and set cuts for every lift', () => {
+  const ex = [
+    { exercise_template_id: 'a', title: 'Heavy', sets: Array.from({ length: 4 }, () => ({ type: 'normal', weight_kg: 100, reps: 5 })) },
+    { exercise_template_id: 'b', title: 'Light', sets: Array.from({ length: 4 }, () => ({ type: 'normal', weight_kg: 20, reps: 15 })) },
+  ];
+  const out = deloadExercises(ex, { custom: { weight: 0.9, reps: 0.8, sets: 0.5 }, weightStep: 2.5 });
+  assert.deepEqual(out[0].sets.map((s) => [s.weight_kg, s.reps]), [[90, 4], [90, 4]]); // same cuts on a 5-rep and a 15-rep lift
+  assert.deepEqual(out[1].sets.map((s) => [s.weight_kg, s.reps]), [[17.5, 12], [17.5, 12]]);
+  const keep = deloadExercises(ex, { custom: { weight: 1, reps: 1, sets: 1 } }); // all sliders at "no cut"
+  assert.equal(keep[0].sets.length, 4);
+  assert.deepEqual(keep[0].sets.map((s) => s.weight_kg), [100, 100, 100, 100]);
+  const c = customPreset({ weight: 0.1, reps: 5, sets: NaN }); // out of range values are clamped
+  assert.deepEqual([c.strength.weight, c.strength.reps, c.sets], [0.5, 1, 0.67]);
+});

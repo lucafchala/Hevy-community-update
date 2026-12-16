@@ -1,6 +1,6 @@
 // UI controller for the guided flow: connect -> check -> program -> plan. The DOM in index.html is wired to the pure modules
 // (deload, auto, series, chart, backtest, card, programs). No framework and no build step. State lives in S; render functions redraw from S.
-import { PRESETS, ZONES, deloadExercises, returnExercises, toCreateRoutineBody } from './deload.js';
+import { PRESETS, ZONES, customPreset, deloadExercises, returnExercises, toCreateRoutineBody } from './deload.js';
 import { analyze } from './auto.js';
 import { buildSeries } from './series.js';
 import { RANGES, DEFAULT_RANGE, scopeWorkouts } from './range.js';
@@ -25,6 +25,7 @@ const S = {
   step: 'connect', all: [], workouts: [], templates: [], folders: [], programs: [], program: null, routine: null,
   preset: 'standard', presetTouched: false, mode: 'deload', analysis: null, out: null,
   live: false, pasted: false, hasData: false, chartOpen: false,
+  custom: store.get('deload.custom', { weight: 0.9, reps: 0.9, sets: 0.67 }),
   unit: store.get('deload.unit', 'kg'), range: store.get('deload.range', DEFAULT_RANGE), marks: store.get('deload.marks', { add: [], remove: [] }),
 };
 setLang(store.get('deload.lang', detectLang()));
@@ -32,6 +33,7 @@ setLang(store.get('deload.lang', detectLang()));
 const shortDate = (ms) => new Intl.DateTimeFormat(getLang(), { month: 'short', day: 'numeric' }).format(ms);
 const say = (text, cls = '') => { $('status').className = 'msg ' + cls; $('status').textContent = text; };
 const presetName = (k) => t(`preset_${k}`);
+const cutText = (m) => (m >= 1 ? t('cut_none') : `−${Math.round((1 - m) * 100)}%`);
 const fmtW = (kg) => (kg == null ? 'BW' : `${fmtWeight(kg, S.unit)} ${S.unit}`);
 const cell = (x) => `${x.weight_kg == null ? 'BW' : fmtWeight(x.weight_kg, S.unit)} × ${repsText({ reps: x.reps ?? null, rep_range: x.rep_range ?? null })}`;
 const initials = (n) => n.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
@@ -299,12 +301,26 @@ $('backCheck').onclick = () => go('check');
 // ---------- step 4: the plan ----------
 function renderPresets() {
   const rec = S.analysis?.preset;
-  $('presets').innerHTML = Object.keys(PRESETS).map((k) => `<button data-p="${k}" aria-pressed="${k === S.preset}">${presetName(k)}${k === rec ? `<small>${t('recommended_for_you')}</small>` : ''}</button>`).join('');
+  $('presets').innerHTML = [...Object.keys(PRESETS), 'custom'].map((k) => `<button data-p="${k}" aria-pressed="${k === S.preset}">${presetName(k)}${k === rec ? `<small>${t('recommended_for_you')}</small>` : ''}</button>`).join('');
   $('presets').querySelectorAll('button').forEach((b) => b.onclick = () => { S.preset = b.dataset.p; S.presetTouched = true; renderPresets(); renderPlan(); });
-  const p = PRESETS[S.preset], pct = (m) => (m === 1 ? t('same') : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(1 - m) * 100)}%`);
+  const p = PRESETS[S.preset] ?? customPreset(S.custom), pct = (m) => (m === 1 ? t('same') : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(1 - m) * 100)}%`);
   $('presetHint').textContent = t(`blurb_${S.preset}`);
+  $('customBox').hidden = S.preset !== 'custom'; $('ratios').hidden = S.preset === 'custom';
+  $('reduceSets').closest('label').hidden = S.preset === 'custom'; // the Sets slider replaces it
+  renderCustom();
   $('ratios').innerHTML = Object.keys(ZONES).map((z) => `<div class="ratio"><small>${t('zone_' + z)}</small><span><b>${pct(p[z].weight)}</b> ${t('weight')} · <b>${pct(p[z].reps)}</b> ${t('reps')}</span></div>`).join('');
 }
+
+function renderCustom() {
+  const c = S.custom;
+  $('cLoad').value = Math.round((1 - c.weight) * 100); $('cReps').value = Math.round((1 - c.reps) * 100); $('cSets').value = Math.round((1 - c.sets) * 100);
+  $('vLoad').textContent = cutText(c.weight); $('vReps').textContent = cutText(c.reps); $('vSets').textContent = cutText(c.sets);
+}
+const onCustom = () => {
+  S.custom = { weight: 1 - $('cLoad').value / 100, reps: 1 - $('cReps').value / 100, sets: 1 - $('cSets').value / 100 };
+  store.set('deload.custom', S.custom); S.presetTouched = true; renderCustom(); renderPlan();
+};
+['cLoad', 'cReps', 'cSets'].forEach((id) => { $(id).oninput = onCustom; });
 
 function stepOpts() {
   const a = S.analysis, sel = $('step').value;
@@ -314,7 +330,7 @@ function planFor(tpl, mode = S.mode) {
   const common = stepOpts();
   return mode === 'return'
     ? returnExercises(tpl.exercises, common)
-    : deloadExercises(tpl.exercises, { ...common, preset: S.preset, reduceSets: $('reduceSets').checked, zoneOverrides: S.analysis?.zones });
+    : deloadExercises(tpl.exercises, { ...common, preset: S.preset, custom: S.preset === 'custom' ? S.custom : undefined, reduceSets: $('reduceSets').checked, zoneOverrides: S.analysis?.zones });
 }
 const routineExtras = (tpl, mode, folderId) => ({
   title: t(mode === 'return' ? 'title_return' : 'title_deload', { name: tpl.title, preset: presetName(S.preset) }),
