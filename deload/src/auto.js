@@ -50,6 +50,25 @@ export function weeklySummary(workouts) {
 }
 
 /**
+ * The current training period: weeks after the last long break (3+ empty weeks in a row, followed by training).
+ * Old history before a break says nothing about today's block, and the empty weeks would look like "deloads".
+ * A break at the very end (not training right now) is kept as is.
+ * @template {{sessions:number}} W
+ * @param {W[]} weeks
+ * @param {number} [minBreak]
+ * @returns {W[]}
+ */
+export function currentPeriod(weeks, minBreak = 3) {
+  let start = 0, run = 0;
+  weeks.forEach((w, i) => {
+    if (w.sessions === 0) { run++; return; }
+    if (run >= minBreak) start = i;
+    run = 0;
+  });
+  return weeks.slice(start);
+}
+
+/**
  * Indexes (into `weeks`) of deload weeks.
  * @param {{add?: number[], remove?: number[]}} [marks]  week-start timestamps the user marked / unmarked
  */
@@ -111,7 +130,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
  * @returns {import('./types.js').Analysis}
  */
 export function analyze(workouts, now = Date.now(), opts = {}) {
-  const weeks = weeklySummary(workouts);
+  const weeks = currentPeriod(weeklySummary(workouts));
   const thisWeek = weekStart(now);
   const full = weeks.filter((w) => w.start < thisWeek); // completed weeks only
   const common = { weightStep: inferWeightStep(workouts), weightSteps: inferWeightSteps(workouts), zones: personalZones(workouts, now) };

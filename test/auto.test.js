@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, inferWeightStep, detectDeloads, weeklySummary } from '../deload/src/auto.js';
+import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod } from '../deload/src/auto.js';
+import { buildSeries } from '../deload/src/series.js';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z'); // Wednesday
 const monday = (weeksAgo) => Date.parse('2026-12-14T09:00:00Z') - weeksAgo * 7 * 86400000;
@@ -45,4 +46,25 @@ test('per-exercise steps: barbell 2.5, cable stack falls back', () => {
   const s = inferWeightSteps(w);
   assert.equal(s.bb, 2.5);
   assert.ok(s.cable <= 1);
+});
+
+test('a long break is not a run of deloads: only the current training period is analysed and charted', () => {
+  const h = [];
+  for (let a = 30; a >= 27; a--) h.push(wk(a, 100));           // old block...
+  for (let a = 12; a >= 1; a--) h.push(wk(a, 100));            // ...15-week gap (weeks 26-13 empty)... then 12 weeks of training
+  const weeks = weeklySummary(h);
+  assert.ok(weeks.length >= 30);
+  const cur = currentPeriod(weeks);
+  assert.equal(cur.length, 12);
+  assert.ok(cur.every((w) => w.sessions > 0));
+  assert.equal(buildSeries(h, NOW).length, 12);               // the 4 weeks before the break are gone
+  const r = analyze(h, NOW);
+  assert.ok(r.deloadWeeks.every((d) => d >= cur[0].start));   // nothing from the break counts as a deload
+});
+
+test('currentPeriod keeps a trailing break (not training right now) and short gaps', () => {
+  const mk = (s) => s.map((n, i) => ({ start: i, sessions: n }));
+  assert.equal(currentPeriod(mk([1, 1, 0, 0, 1, 1])).length, 6);        // 2-week gap: same period
+  assert.equal(currentPeriod(mk([1, 1, 0, 0, 0, 1, 1])).length, 2);     // 3-week gap: restart
+  assert.equal(currentPeriod(mk([1, 1, 1, 0, 0, 0, 0])).length, 7);     // trailing break kept
 });

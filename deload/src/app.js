@@ -131,7 +131,7 @@ function renderInsight() {
   if (!a) { el.innerHTML = `<h2>${t('need_q')}</h2><div class="empty">${t('need_empty')}</div>`; return; }
   const narrow = window.innerWidth < 600;
   const all = buildSeries(S.workouts, Date.now(), { marks: S.marks });
-  const series = narrow ? all.slice(-10) : all;
+  const series = all.slice(narrow ? -10 : -24); // recent weeks only; the chart stays readable for long histories
   const rows = backtest(S.workouts, Date.now(), narrow ? 12 : 16, { marks: S.marks });
   const hasMarks = S.marks.add.length + S.marks.remove.length > 0;
   el.innerHTML = `<h2>${t('need_q')}</h2>
