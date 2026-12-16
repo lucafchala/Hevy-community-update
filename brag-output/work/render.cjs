@@ -4,7 +4,7 @@ const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
 await p.goto('http://localhost:8765/brag-output/work/video.html');
 await p.waitForFunction(()=>document.getElementById('app').contentDocument.querySelector('#preview table'),{timeout:20000});
 await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(500);
-const FPS=30,N=600,dir='/home/user/Hevy-community-update/brag-output/work/frames';fs.mkdirSync(dir,{recursive:true});
+const FPS=30,N=750,dir='/home/user/Hevy-community-update/brag-output/work/frames';fs.mkdirSync(dir,{recursive:true});
 const only=process.argv[2]?process.argv[2].split(',').map(Number):null;
 if(only){for(const t of only){ // stills: replay from 0 coarse so clicks fire
  await p.evaluate(()=>{});}}

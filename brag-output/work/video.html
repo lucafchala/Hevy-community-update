@@ -16,19 +16,19 @@ small.disc{position:absolute;bottom:56px;left:0;right:0;font-size:24px;color:#6f
 <div class=scene id=s1><div class="big line" id=h1>Stalled for weeks?</div><div class="big line acc" id=h2 style="margin-top:14px">Maybe it’s time to deload.</div></div>
 <div class=scene id=s2><div class="mid line" id=r0 style="font-size:44px;letter-spacing:.2em;text-transform:uppercase;color:#6c97ff">for Hevy</div><div class="big line" id=r1 style="font-size:168px;margin-top:10px">Deload Planner</div><div class="mid line" id=r2 style="margin-top:22px">Knows <b style="color:#eceef3">when</b>. Plans <b style="color:#eceef3">how</b>.</div></div>
 <div id=cap></div>
-<div class=scene id=s6><div class="big line" id=o1 style="font-size:112px">Free. Open source.</div><div class="mid line" id=o2 style="margin-top:20px">Your API key is never stored.</div><div class="line" id=o3 style="margin-top:44px;font-size:40px;font-weight:600;color:#6c97ff">github.com/lucafchala/Hevy-community-update</div><small class=disc>Independent community project. Not affiliated with Hevy.</small></div>
+<div class=scene id=s6><div class="big line" id=o1 style="font-size:96px">Free. Open source.</div><div class="mid line" id=o2 style="margin-top:20px">Your API key is never stored.</div><div class="line" id=o3 style="margin-top:36px;font-size:84px;font-weight:800;letter-spacing:-.03em;color:#6c97ff">hevy.lucafchala.com/deload</div><div class="line" id=o4 style="margin-top:26px;font-size:34px;font-weight:600;color:#8e97a8">Source: github.com/lucafchala/Hevy-community-update</div><small class=disc>Independent community project. Not affiliated with Hevy.</small></div>
 <div id=curtain style="z-index:1;position:absolute;inset:0;background:#0b0d12;opacity:0;pointer-events:none"></div>
 <script>
 const ez=x=>x<0?0:x>1?1:x*x*(3-2*x), lerp=(a,b,x)=>a+(b-a)*x;
 const seg=(t,a,b)=>ez((t-a)/(b-a));
 // camera keyframes: [t, scale, fx, fy] (fx,fy = iframe point at screen center)
-const CAM=[[0,.9,590,580],[5,.9,590,580],[6.2,1.75,769,432],[9.2,1.75,769,432],[10,1.7,590,830],[13.8,1.7,590,830],[14.5,1.7,769,860],[17,1.7,769,860]];
+const CAM=[[0,.9,590,580],[6.5,.9,590,580],[7.7,1.75,769,432],[10.2,1.75,769,432],[11.0,1.7,590,830],[14.6,1.7,590,830],[15.5,1.7,769,860],[18,1.7,769,860]];
 function cam(t){let i=0;while(i<CAM.length-2&&t>CAM[i+1][0])i++;const a=CAM[i],b=CAM[i+1];const x=ez((t-a[0])/(b[0]-a[0]));const sc=lerp(a[1],b[1],x);let fx=lerp(a[2],b[2],x),fy=lerp(a[3],b[3],x);const cy=lerp(540,450,Math.max(0,Math.min(1,(sc-.9)/.8)));
  if(sc>1.2){fx=Math.max(960/sc,Math.min(1180-960/sc,fx));fy=Math.max(cy/sc,Math.min(1160-(1080-cy)/sc,fy))}return [sc,fx,fy,cy];}
-const CAPS=[[5.5,9.5,'Is a deload due? <b>Scored against your own usual block.</b>'],[10,14,'Low-rep lifts keep their reps. <b>Only the weight drops.</b>'],[14.5,17,'Plus a <b>return week</b> to ease back in.']];
+const CAPS=[[6.9,10.5,'Is a deload due? <b>Scored against your own usual block.</b>'],[10.9,15,'Low-rep lifts keep their reps. <b>Only the weight drops.</b>'],[15.4,18,'Plus a <b>return week</b> to ease back in.']];
 // cursor: [t, selector, dx, dy]; clicks happen at CLICKS times
-const CUR=[[9.6,'#presets button:nth-child(1)'],[10.5,'#presets button:nth-child(1)'],[12.5,'#presets button:nth-child(3)'],[13.4,'#presets button:nth-child(3)'],[14.5,'#modes button:nth-child(2)'],[16.6,'#modes button:nth-child(2)']];
-const CLICKS=[[10.5,'#presets button:nth-child(1)'],[12.5,'#presets button:nth-child(3)'],[14.5,'#modes button:nth-child(2)']];
+const CUR=[[10.9,'#presets button:nth-child(1)'],[11.5,'#presets button:nth-child(1)'],[13.5,'#presets button:nth-child(3)'],[14.3,'#presets button:nth-child(3)'],[15.5,'#modes button:nth-child(2)'],[17.5,'#modes button:nth-child(2)']];
+const CLICKS=[[11.5,'#presets button:nth-child(1)'],[13.5,'#presets button:nth-child(3)'],[15.5,'#modes button:nth-child(2)']];
 let done=new Set(),doc,cur;
 function fr(){return document.getElementById('app').contentDocument}
 function ready(){doc=fr();if(!doc.querySelector('#preview table'))return false;if(!cur){cur=doc.createElement('div');cur.style.cssText='position:absolute;z-index:99;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #6c97ff;background:rgba(108,151,255,.25);pointer-events:none;opacity:0;box-shadow:0 0 0 6px rgba(108,151,255,.15)';doc.body.appendChild(cur);doc.documentElement.style.scrollBehavior='auto'}return true}
@@ -36,16 +36,16 @@ function ctr(sel){const r=doc.querySelector(sel).getBoundingClientRect();return 
 function show(el,o,y){el.style.opacity=o;el.style.transform=`translateY(${y}px)`}
 function render(t){
  if(!ready())return false;
- const [s,fx,fy,cy]=cam(t);document.getElementById('stage').style.background=t>=4.7?'#0e1015':'';const app=document.getElementById('app');
+ const [s,fx,fy,cy]=cam(t);document.getElementById('stage').style.background=t>=6.4?'#0e1015':'';const app=document.getElementById('app');
  app.style.transform=`translate(${960-s*fx}px,${cy-s*fy}px) scale(${s})`;
- app.style.opacity=seg(t,4.7,5.1);
+ app.style.opacity=seg(t,6.4,6.8);
  // scenes
  const sc1=document.getElementById('s1'),sc2=document.getElementById('s2'),sc6=document.getElementById('s6');
- sc1.style.opacity=t<2.1?1:1-seg(t,2.1,2.5);sc2.style.opacity=t<2.5?0:(t<4.3?1:1-seg(t,4.3,4.7));
+ sc1.style.opacity=t<2.6?1:1-seg(t,2.6,3.0);sc2.style.opacity=t<3.0?0:(t<6.0?1:1-seg(t,6.0,6.4));
  const L=(id,a)=>{const x=seg(t,a,a+.35);show(document.getElementById(id),x,(1-x)*24)};
- L('h1',0.1);L('h2',1.0);L('r0',2.7);L('r1',3.0);L('r2',3.5);
- sc6.style.opacity=seg(t,17,17.4);L('o1',17.2);L('o2',17.9);L('o3',18.5);
- document.getElementById('curtain').style.opacity=seg(t,16.6,17.0);
+ L('h1',0.0);L('h2',1.6);L('r0',3.2);L('r1',3.4);L('r2',3.9);
+ sc6.style.opacity=seg(t,18,18.4);L('o1',18.3);L('o3',18.7);L('o2',20.6);L('o4',21.2);
+ document.getElementById('curtain').style.opacity=seg(t,17.6,18.0);
  // caption
  const cap=document.getElementById('cap');let c=CAPS.find(c=>t>=c[0]-.001&&t<c[1]+.4);
  if(c){if(cap.dataset.i!=c[0]){cap.dataset.i=c[0];cap.innerHTML=c[2]}const o=Math.min(seg(t,c[0],c[0]+.35),1-seg(t,c[1],c[1]+.4));cap.style.opacity=o;cap.style.transform=`translateY(${(1-o)*14}px)`}else cap.style.opacity=0;
@@ -53,7 +53,7 @@ function render(t){
  for(const [ct,sel] of CLICKS){if(t>=ct&&!done.has(ct)){done.add(ct);doc.querySelector(sel).click()}}
  // cursor
  let ci=-1;for(let i=0;i<CUR.length;i++)if(t>=CUR[i][0])ci=i;
- if(ci<0||t>16.9){cur.style.opacity=0}else{
+ if(ci<0||t>17.9){cur.style.opacity=0}else{
   const a=CUR[ci],b=CUR[Math.min(ci+1,CUR.length-1)];const pa=ctr(a[1]),pb=ctr(b[1]);const x=b[0]>a[0]?seg(t,a[0],Math.min(b[0],a[0]+.7)):1;
   cur.style.opacity=1;cur.style.left=lerp(pa[0],pb[0],x)+'px';cur.style.top=lerp(pa[1],pb[1],x)+'px';
   const pr=CLICKS.find(k=>Math.abs(t-k[0])<.15);cur.style.transform=pr?'scale(.7)':'scale(1)'}

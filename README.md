@@ -5,6 +5,8 @@ Live at **https://hevy.lucafchala.com/deload** (hub: https://hevy.lucafchala.com
 Know **when** to deload and **how**. Reads your Hevy history, tells you whether a deload is due (and why),
 then turns any routine into a deload whose cuts depend on how many reps you normally do.
 
+**[Try it: hevy.lucafchala.com/deload](https://hevy.lucafchala.com/deload)** · [Launch video](brag-output/brag.mp4)
+
 ![Desktop](docs/screenshot-desktop.png)
 
 <img src="docs/screenshot-mobile.png" alt="Mobile layout" width="280">
@@ -46,7 +48,7 @@ Direct browser calls to the Hevy API are **not verified** by this project; the W
 
 ### Deploy on Cloudflare (your domain)
 
-One Worker serves the site and proxies the API, so site and API share an origin.
+One Worker serves the site and proxies the API, so site and API share an origin. Prefer to hand it to an agent? See [docs/COWORK_DEPLOY_PROMPT.md](docs/COWORK_DEPLOY_PROMPT.md).
 
 ```
 npm install

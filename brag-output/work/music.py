@@ -1,5 +1,5 @@
 import numpy as np, wave
-SR=44100; T=20.0; N=int(SR*T); BPM=120; B=60/BPM
+SR=44100; T=25.0; N=int(SR*T); BPM=120; B=60/BPM
 L=np.zeros(N); R=np.zeros(N)
 def add(sig,t0,pan=0.0,g=1.0):
     i=int(t0*SR); n=min(len(sig),N-i)
@@ -19,27 +19,27 @@ def riser(d):
 hz=lambda m:440*2**((m-69)/12)
 prog=[(57,[57,60,64]),(53,[53,57,60]),(48,[48,55,64]),(55,[55,59,62])]  # Am F C G
 arp_notes=[0,7,12,7,16,12,7,12]
-for bar in range(10):
+for bar in range(13):
     t0=bar*4*B; root,ch=prog[bar%4]
     add(pad([hz(m) for m in ch],4*B),t0,0,1.0)
-    if t0>=2*B*2: # from 4s? bass from bar 2
+    if t0>=6.0: # from 4s? bass from bar 2
         for b in range(4): add(bass(hz(root-12)),t0+b*B,0,.5)
 # kick 4/4 from 5.0s (beat 10) to 17.0; light pulse earlier
-for beat in range(40):
+for beat in range(50):
     tt=beat*B
-    if 2.5<=tt<17.0 or tt>=17.0 and beat%4==0 and tt<19: add(kick(),tt,0,.75 if tt>=5 else .4)
-    if 5.0<=tt<17.0: add(hat(),tt+B/2,.2,.5)
-    if 5.0<=tt<17.0:
+    if 3.0<=tt<18.0 or tt>=18.0 and beat%4==0 and tt<24: add(kick(),tt,0,.75 if tt>=6.5 else .4)
+    if 6.5<=tt<18.0: add(hat(),tt+B/2,.2,.5)
+    if 6.5<=tt<18.0:
         for e in range(2):
             idx=int((beat*2+e)%8); ch=prog[int(tt//(4*B))%4]; m=ch[1][0]+arp_notes[idx]+12
             add(pluck(hz(m)),tt+e*B/2,-.25+.5*(idx%2),.22)
-add(riser(2.5),2.5,0,.6)           # riser into 5.0? starts 2.5 ends 5.0
-add(kick()*1.2,5.0,0,1.0)
-for ct in (10.5,12.5,14.5): add(click(),ct,0,.8)
+add(riser(2.5),4.0,0,.6)           # riser into 5.0? starts 2.5 ends 5.0
+add(kick()*1.2,6.5,0,1.0)
+for ct in (11.5,13.5,15.5): add(click(),ct,0,.8)
 # outro hit
-add(kick()*1.1,17.0,0,1.0); add(pad([hz(m) for m in (57,64,69,72)],3.0),17.0,0,1.6)
+add(kick()*1.1,18.0,0,1.0); add(pad([hz(m) for m in (57,64,69,72)],7.0),18.0,0,1.6)
 # fade out
-fade=np.minimum(1,(T-np.arange(N)/SR)/1.2); L*=fade; R*=fade
+fade=np.minimum(1,(T-np.arange(N)/SR)/1.0); L*=fade; R*=fade
 m=max(abs(L).max(),abs(R).max()); L*=.7/m; R*=.7/m
 st=np.stack([L,R],1); pcm=(st*32767).astype('<i2')
 w=wave.open('music.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes()); w.close()
