@@ -5,35 +5,41 @@ Part of [Hevy tools](../../README.md). Live: **https://hevy.lucafchala.com/deloa
 Know **when** to deload and **how**. Reads your Hevy history, tells you whether a deload is due (and why),
 then turns any routine into a deload whose cuts depend on how many reps you normally do.
 
-![Desktop](docs/screenshot-desktop.png)
+[![Watch the demo](../../docs/media/deload-demo.gif)](../../marketing/deload-video/deload-vertical-en.mp4)
 
-<img src="docs/screenshot-mobile.png" alt="Mobile layout" width="280">
+<sub>Click for the full 38-second video with narration. [Em português](../../marketing/deload-video/deload-vertical-pt.mp4).</sub>
+
+## How it works
+
+A guided four-step flow, nothing is shown until you connect or open the demo:
+
+1. **Connect** with Hevy, or try the demo (`/deload/?demo`).
+2. **Check**: is a deload due? A verdict with plain-language reasons; the chart and backtest are one tap away.
+3. **Program**: your Hevy folders and routines, or your recent workouts.
+4. **Plan**: tabs per routine day, every exercise as a card with each set before and after, and the change in weight, sets and **total volume** (load × reps × sets).
 
 ## Features
 
 - **Auto deload.** Scores weeks since your last deload vs *your own* usual block length, the share of lifts whose
-  estimated 1RM is falling, and volume ramps. Result: not yet / Light / Standard / Deep, with plain-language reasons.
+  estimated 1RM is falling, volume ramps and (if you log it) rising RPE. Result: not yet / Light / Standard / Deep.
 - **Rep-zone-aware plans.** Low-rep (1-5) lifts keep their reps and only lose weight; 6-12 and 13+ lose weight and reps.
-- **Reduce sets** option (Light ~80%, Standard ~⅔, Deep ~½ of working sets, minimum 2, warm-ups kept).
-- **Personalised.** Rep zones from your last 8 weeks, plate step inferred per exercise (barbell 2.5 kg, cable stacks etc.).
-- **Chart + backtest.** Weekly volume with detected deloads and a strength index; replay "what would it have said" for past weeks.
-- **Demo mode** (no account needed), **mobile friendly**, **CLI and agent skill** for scripts and Claude.
-- **RPE signal.** If you log RPE, a rising RPE at the same lifts counts toward the score.
-- **Deload labels and manual marks.** Weeks titled/noted "deload"/"descarga" are detected; tap a chart bar to mark or unmark a week.
+- **Custom profile.** Pick the cuts yourself: load, reps, sets, or one **total volume** slider that scales the three together.
+  Optionally cut each rep range differently.
 - **Return-to-normal week** (original sets/reps, ~95% of pre-deload weight) next to the deload week.
-- **Save to Hevy** into a "Deload" folder, one routine at a time or all at once (never touches your existing routines).
-- **kg / lb** and **English / Português**; **shareable result card** (PNG).
+- **Personalised.** Rep zones from your recent training, plate step inferred per exercise (barbell 2.5 kg, cable stacks etc.).
+- **Save to Hevy** into a "Deload" folder, one routine at a time or the whole program at once. Your existing routines are never touched.
+- **Deload labels and manual marks.** Weeks titled "deload"/"descarga" are detected; tap a chart bar to mark or unmark a week.
+- **Chart + backtest**, **shareable result card** (PNG), **kg / lb**, **English / Português**, **mobile friendly**, **CLI and agent skill**.
 
 ### Using your real Hevy data
 
-1. Get an API key (Hevy Pro): https://developers.hevy.com/
-2. Open the **Hevy** tab, paste the key, **Connect & analyze**.
+1. Open the tool and press **Connect with Hevy** (OAuth, scopes `read-workout` and `modify-routine`).
+2. Or use a personal API key (Hevy Pro, https://developers.hevy.com/) under *Or use a personal API key*.
 3. The hosted site proxies the API on the same origin, so there is nothing to configure. If you host the static files
-   elsewhere and the browser blocks the call (CORS), deploy the [Worker](../../worker/) and paste its URL under *Connection settings*
+   elsewhere and the browser blocks the call (CORS), deploy the [Worker](../../worker/) and paste its URL under *Other ways to load data*
    (set `ALLOWED_ORIGIN` in `wrangler.toml` to your site's origin).
 
-The proxy only forwards `/v1/*` with your `api-key` header; it stores and logs nothing. Run your own copy.
-Direct browser calls to the Hevy API are **not verified** by this project; the Worker path is tested locally and in unit tests.
+The proxy only forwards `/v1/*` with your `api-key` or `Authorization` header; it stores and logs nothing. Run your own copy.
 
 ### CLI and AI agents
 
@@ -90,13 +96,14 @@ This is not medical advice.
 |---|---|
 | `src/deload.js` | Pure: presets, rep zones, `deloadExercises`, `returnExercises`, `toCreateRoutineBody` |
 | `src/auto.js` | Pure: weekly summary, deload detection, `analyze`, `currentPeriod` |
+| `src/programs.js` | Pure: group routines by Hevy folder, per-exercise set summaries, volume load and its change |
 | `src/range.js` | Pure: the analysis time range (1/3/6/12/24/36 months, all time) |
 | `src/series.js`, `src/chart.js`, `src/backtest.js` | Weekly series, SVG chart, "what would it have said" replay |
 | `src/i18n.js`, `src/units.js`, `src/card.js` | English/Português, kg/lb, shareable result card |
-| `src/app.js`, `index.html`, `styles.css` | UI only |
+| `src/app.js`, `src/oauth.js`, `index.html`, `styles.css` | UI (guided flow) and Hevy sign-in |
 | `src/demo.js` | Deterministic synthetic history (UI demo mode and tests) |
 | `bin/deload.mjs` | CLI for scripts and AI agents |
-| `test/` | Unit tests (`npm test` from the repo root) |
+| `test/` | Unit tests (`npm test` from the repo root); browser tests are in [`/e2e`](../../e2e/deload.e2e.mjs) (`npm run e2e`) |
 
 ## Built for Hevy Labs
 
