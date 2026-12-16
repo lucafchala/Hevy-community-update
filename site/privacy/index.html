@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy · Hevy tools</title>
+<meta name="description" content="What the Hevy tools do with your data: processed in your browser, nothing stored on a server.">
+<link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/shared/apple-touch-icon.png">
+<meta name="theme-color" content="#2f6bff">
+<link rel="stylesheet" href="/shared/theme.css">
+<style>
+  .wrap { max-width:720px; margin:0 auto; padding:22px 20px 56px; }
+  nav { margin-bottom:36px; }
+  nav a { color:var(--fg); font-weight:700; text-decoration:none; }
+  h1 { font-size:clamp(28px, 6vw, 38px); letter-spacing:-.02em; margin:0 0 6px; }
+  .date { color:var(--mut); font-size:14px; margin:0 0 28px; }
+  h2 { font-size:19px; margin:30px 0 8px; letter-spacing:-.01em; }
+  p, li { color:var(--fg); line-height:1.6; }
+  ul { padding-left:20px; }
+  a { color:var(--acc); }
+  .box { background:var(--acc-soft); border-radius:var(--r); padding:14px 18px; margin:0 0 8px; }
+  footer { margin-top:40px; padding-top:18px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a href="/">← Hevy tools</a></nav>
+  <h1>Privacy policy</h1>
+  <p class="date">Last updated: 16 December 2026</p>
+
+  <p class="box"><b>Short version:</b> your Hevy data is used in your browser to build your plan. It is not saved on any server, there are no accounts, no ads and no tracking.</p>
+
+  <h2>Who runs this</h2>
+  <p>Hevy tools (hevy.lucafchala.com) is a free, open-source, independent community project. It is not affiliated with or endorsed by Hevy. The code is public: <a href="https://github.com/lucafchala/Hevy-community-update" rel="noopener">github.com/lucafchala/Hevy-community-update</a>.</p>
+
+  <h2>What data the tools use</h2>
+  <ul>
+    <li><b>Your Hevy API key</b>, which you paste in yourself. It is held in your browser and sent only to Hevy, through our proxy, to authorise your requests.</li>
+    <li><b>Your Hevy data</b>: workouts, exercises, sets, weights, reps, RPE and routines. It is fetched from Hevy and analysed in your browser to detect when you need a deload and to build the plan.</li>
+    <li><b>Routines you choose to save.</b> If you press Save, the tool creates a routine folder and routines in your own Hevy account through the Hevy API. Nothing is created unless you ask.</li>
+  </ul>
+
+  <h2>What we store</h2>
+  <p>Nothing on a server. We have no database, no user accounts and no analytics or advertising trackers, and we do not sell or share data.</p>
+  <p>Your browser keeps a few preferences in its local storage: language, units (kg/lb), the analysis time range and any items you mark. They never leave your device, and you can clear them in your browser settings.</p>
+
+  <h2>The proxy</h2>
+  <p>Browsers cannot call the Hevy API directly, so requests go through a small Cloudflare Worker at <code>/v1/*</code> that forwards them to <code>api.hevyapp.com</code> and returns the answer. It does not log, keep or inspect your key or your data. As with any website, Cloudflare, which hosts the site, may process standard connection data such as IP address for delivery and security, under <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">its own privacy policy</a>.</p>
+
+  <h2>Third parties</h2>
+  <p>Your data goes to Hevy (under <a href="https://www.hevyapp.com/privacy-policy/" rel="noopener">Hevy's privacy policy</a>) and passes through Cloudflare as described above. Nothing else.</p>
+
+  <h2>Your control</h2>
+  <ul>
+    <li>Stop using the tool and close the tab, and the key and data in the page are gone.</li>
+    <li>Revoke or regenerate your API key in your Hevy account at any time.</li>
+    <li>Delete any routines the tool created from inside Hevy.</li>
+    <li>Clear the site's local storage in your browser to remove saved preferences.</li>
+  </ul>
+
+  <h2>Changes and questions</h2>
+  <p>If this policy changes, the date above changes with it and the history is in the public repository. For questions or concerns, open an issue at <a href="https://github.com/lucafchala/Hevy-community-update/issues" rel="noopener">github.com/lucafchala/Hevy-community-update/issues</a>.</p>
+
+  <footer>An independent community project, not affiliated with or endorsed by Hevy.</footer>
+</div>
+</body>
+</html>
