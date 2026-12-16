@@ -10,7 +10,7 @@ import { demoWorkouts, demoRoutines, demoFolders } from './demo.js';
 import { cardModel, drawCard } from './card.js';
 import { fmtWeight, stepChoices } from './units.js';
 import { groupPrograms, repsText, exerciseDelta } from './programs.js';
-import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, authHeaders, SESSION_KEY, STATE_KEY } from './oauth.js';
+import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, authHeaders, rememberState, takeState, SESSION_KEY } from './oauth.js';
 import { t, setLang, getLang, detectLang, LANGS, reasonText } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -191,7 +191,7 @@ function renderConnection() {
 }
 $('oauthConnect').onclick = () => {
   const state = makeState();
-  try { sessionStorage.setItem(STATE_KEY, state); } catch { return say(t('oauth_err'), 'err'); }
+  try { rememberState(localStorage, state); } catch { try { rememberState(sessionStorage, state); } catch { return say(t('oauth_err'), 'err'); } }
   location.assign(buildAuthorizeUrl({ clientId: OAUTH.clientId, redirectUri: redirectUri(), state }));
 };
 $('disconnect').onclick = () => { saveSession(null); S.live = false; renderConnection(); say(''); };
@@ -201,7 +201,7 @@ async function finishOAuthIfCallback() {
   const cb = parseCallback(location.search);
   if (!cb) return;
   history.replaceState(null, '', location.pathname); // drop code/state from the address bar and history
-  const expected = sessionStorage.getItem(STATE_KEY); sessionStorage.removeItem(STATE_KEY);
+  const expected = (() => { try { return takeState(localStorage) ?? takeState(sessionStorage); } catch { return takeState(sessionStorage); } })();
   if (cb.error) return say(cb.error === 'access_denied' ? t('oauth_denied') : t('oauth_err'), 'err');
   if (!expected || cb.state !== expected) return say(t('oauth_state'), 'err');
   try { saveSession(toSession(await tokenCall({ code: cb.code }))); renderConnection(); await loadLive(); }
