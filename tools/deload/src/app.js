@@ -298,10 +298,11 @@ $('backCheck').onclick = () => go('check');
 
 // ---------- step 4: the plan ----------
 function renderPresets() {
-  $('presets').innerHTML = Object.keys(PRESETS).map((k) => `<button data-p="${k}" aria-pressed="${k === S.preset}">${presetName(k)}</button>`).join('');
+  const rec = S.analysis?.preset;
+  $('presets').innerHTML = Object.keys(PRESETS).map((k) => `<button data-p="${k}" aria-pressed="${k === S.preset}">${presetName(k)}${k === rec ? `<small>${t('recommended_for_you')}</small>` : ''}</button>`).join('');
   $('presets').querySelectorAll('button').forEach((b) => b.onclick = () => { S.preset = b.dataset.p; S.presetTouched = true; renderPresets(); renderPlan(); });
   const p = PRESETS[S.preset], pct = (m) => (m === 1 ? t('same') : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(1 - m) * 100)}%`);
-  $('presetHint').textContent = t(`blurb_${S.preset}`) + (S.analysis?.preset === S.preset ? ' ' + t('recommended_for_you') : '');
+  $('presetHint').textContent = t(`blurb_${S.preset}`);
   $('ratios').innerHTML = Object.keys(ZONES).map((z) => `<div class="ratio"><small>${t('zone_' + z)}</small><span><b>${pct(p[z].weight)}</b> ${t('weight')} · <b>${pct(p[z].reps)}</b> ${t('reps')}</span></div>`).join('');
 }
 

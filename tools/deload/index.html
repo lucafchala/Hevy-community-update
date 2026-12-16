@@ -8,7 +8,7 @@
 <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/shared/apple-touch-icon.png">
-<meta name="theme-color" content="#2f6bff">
+<meta name="theme-color" content="#1d4ed8">
 <link rel="stylesheet" href="/shared/theme.css">
 <link rel="stylesheet" href="/deload/styles.css">
 </head>
@@ -42,9 +42,6 @@
     <!-- 1. Connect -->
     <section class="step" id="step-connect" data-step="connect">
       <h2 tabindex="-1" data-i18n="connect_title"></h2>
-      <p class="lead" data-i18n="connect_lead"></p>
-      <ol class="how"><li data-i18n="how_1"></li><li data-i18n="how_2"></li><li data-i18n="how_3"></li></ol>
-
       <div id="oauthBox" class="stack" hidden>
         <button class="primary big" id="oauthConnect" data-i18n="connect_hevy"></button>
         <p class="hint" data-i18n="oauth_hint"></p>
@@ -66,8 +63,7 @@
 
       <div class="alt">
         <button class="ghost" id="loadDemo" data-i18n="try_demo"></button>
-        <p class="hint" data-i18n="demo_note"></p>
-      </div>
+        </div>
       <details class="other"><summary data-i18n="other_ways"></summary>
         <div class="stack" style="margin-top:10px">
           <textarea id="pasteW" data-i18n-ph="paste_w_ph"></textarea>
@@ -93,7 +89,6 @@
     <!-- 3. Program -->
     <section class="step" id="step-program" data-step="program" hidden>
       <h2 tabindex="-1" data-i18n="program_title"></h2>
-      <p class="lead" data-i18n="program_lead"></p>
       <div id="programs" class="choices"></div>
       <div class="nav"><button class="ghost" id="backCheck" data-i18n="back"></button></div>
     </section>
