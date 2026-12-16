@@ -9,6 +9,7 @@ import { backtest } from './backtest.js';
 import { demoWorkouts } from './demo.js';
 import { cardModel, drawCard } from './card.js';
 import { fmtWeight, stepChoices } from './units.js';
+import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, authHeaders, SESSION_KEY, STATE_KEY } from './oauth.js';
 import { t, setLang, getLang, detectLang, LANGS, reasonText } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -79,12 +80,33 @@ let sameOrigin = false;
 fetch('/healthz', { cache: 'no-store' }).then((r) => r.text()).then((x) => { sameOrigin = x === 'ok'; if (sameOrigin) $('proxy').placeholder = t('proxy_same'); }).catch(() => {});
 const base = () => $('proxy').value.trim().replace(/\/$/, '') || (sameOrigin ? location.origin : 'https://api.hevyapp.com');
 
-async function api(method, path, body) {
+// ---------- OAuth session (sessionStorage: cleared when the tab closes) ----------
+const OAUTH = { enabled: false, clientId: null };
+let session = (() => { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; } })();
+const saveSession = (x) => { session = x; try { x ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(x)) : sessionStorage.removeItem(SESSION_KEY); } catch { /* keep in memory */ } };
+
+async function tokenCall(payload) {
+  const res = await fetch(location.origin + '/oauth/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  if (!res.ok) throw new Error('token ' + res.status);
+  return res.json();
+}
+let refreshing = null; // refresh tokens are single-use: never refresh twice at once
+function refreshSession() {
+  refreshing ??= tokenCall({ refresh_token: session.refresh })
+    .then((r) => { saveSession(mergeRefresh(session, r)); })
+    .catch(() => { saveSession(null); renderConnection(); throw new Error(t('oauth_session')); })
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+async function api(method, path, body, retried = false) {
+  if (session && needsRefresh(session)) await refreshSession();
   const res = await fetch(base() + path, {
     method,
-    headers: { 'api-key': $('key').value.trim(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { ...authHeaders(session, $('key').value.trim()), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (res.status === 401 && session && !retried) { await refreshSession(); return api(method, path, body, true); }
   if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? t('err_key') : t('err_api', { n: res.status }));
   return res.json().catch(() => ({}));
 }
@@ -98,15 +120,55 @@ async function pages(path, field, max) {
   }
   return all;
 }
-$('loadApi').onclick = async () => {
-  if (!$('key').value.trim()) return say(t('st_key'), 'err');
+async function loadLive() {
   try {
     say(t('st_conn'));
     const [workouts, routines] = await Promise.all([pages('/v1/workouts', 'workouts', 12), pages('/v1/routines', 'routines', 3)]);
     S.live = true; setData(workouts, routines);
     say(t('st_loaded', { w: t('n_workouts', { n: workouts.length }), r: t('n_routines', { n: routines.length }) }), 'ok');
   } catch (e) { say(e instanceof TypeError ? t('err_cors') : e.message, 'err'); }
+}
+$('loadApi').onclick = () => {
+  if (!$('key').value.trim()) return say(t('st_key'), 'err');
+  return loadLive();
 };
+
+// ---------- Connect with Hevy (OAuth) ----------
+const redirectUri = () => location.origin + '/deload/'; // must match a redirect URI registered in the Hevy developer portal
+function renderConnection() {
+  $('oauthBox').hidden = !OAUTH.enabled || !!session;
+  $('connectedBox').hidden = !session;
+  if (session) $('connectedAs').textContent = t('connected_as', { name: session.username ? '@' + session.username : 'Hevy' });
+}
+$('oauthConnect').onclick = () => {
+  const state = makeState();
+  try { sessionStorage.setItem(STATE_KEY, state); } catch { return say(t('oauth_err'), 'err'); }
+  location.assign(buildAuthorizeUrl({ clientId: OAUTH.clientId, redirectUri: redirectUri(), state }));
+};
+$('disconnect').onclick = () => { saveSession(null); S.live = false; renderConnection(); renderPlan(); say(''); };
+$('reloadLive').onclick = loadLive;
+
+async function finishOAuthIfCallback() {
+  const cb = parseCallback(location.search);
+  if (!cb) return;
+  history.replaceState(null, '', location.pathname); // drop code/state from the address bar and history
+  document.querySelector('[data-src="api"]')?.click();
+  const expected = sessionStorage.getItem(STATE_KEY); sessionStorage.removeItem(STATE_KEY);
+  if (cb.error) return say(cb.error === 'access_denied' ? t('oauth_denied') : t('oauth_err'), 'err');
+  if (!expected || cb.state !== expected) return say(t('oauth_state'), 'err');
+  try { saveSession(toSession(await tokenCall({ code: cb.code }))); renderConnection(); await loadLive(); }
+  catch { say(t('oauth_err'), 'err'); }
+}
+async function initOAuth() {
+  try {
+    const c = await (await fetch('/oauth/config', { cache: 'no-store' })).json();
+    OAUTH.enabled = !!c.enabled; OAUTH.clientId = c.client_id; sameOrigin = true; // the Worker answered, so /v1 is proxied on this origin
+  } catch { /* static hosting without the Worker: API key / paste only */ }
+  renderConnection();
+  await finishOAuthIfCallback();
+  if (session && !S.live) { document.querySelector('[data-src="api"]')?.click(); loadLive(); }
+}
+initOAuth();
 $('loadPaste').onclick = () => {
   try {
     const w = $('pasteW').value.trim() ? JSON.parse($('pasteW').value) : [];

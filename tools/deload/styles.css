@@ -46,6 +46,8 @@
   td.name .zone { display:none; }
   @media (max-width:860px){ td.name .zone { display:inline-block; } }
   .zone { font-size:11px; padding:1px 8px; border-radius:99px; background:var(--acc-soft); color:var(--acc); white-space:nowrap; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; }
+  .btnrow button { flex:1; }
   .actions { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; align-items:center; }
   .empty { color:var(--mut); padding:26px 0; text-align:center; }
   footer { margin-top:28px; color:var(--mut); font-size:12.5px; }
