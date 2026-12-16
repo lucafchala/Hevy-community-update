@@ -3,15 +3,16 @@ name = "hevy-deload-planner"
 main = "worker/index.js"
 compatibility_date = "2026-01-01"
 
+# Top-level keys must come before any [table], or TOML nests them inside it (it once ended up under [assets]).
+# Site lives at https://hevy.lucafchala.com ( / = hub, /deload/ = Deload Planner ). The domain must be a zone in your
+# Cloudflare account; custom_domain = true creates the DNS record and certificate.
+routes = [{ pattern = "hevy.lucafchala.com", custom_domain = true }]
+
 [assets]
 directory = "dist"
 binding = "ASSETS"
 # Serve assets first for non-/v1 paths; the Worker handles /v1/* and /healthz.
 run_worker_first = ["/v1/*", "/healthz"]
-
-# Site lives at https://hevy.lucafchala.com ( / = hub, /deload/ = Deload Planner ). The domain must be a zone in your
-# Cloudflare account; custom_domain = true creates the DNS record and certificate.
-routes = [{ pattern = "hevy.lucafchala.com", custom_domain = true }]
 
 # Only needed if the site is hosted elsewhere and this Worker is just the proxy:
 # [vars]
