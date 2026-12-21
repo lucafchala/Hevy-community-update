@@ -176,3 +176,17 @@ test('Portuguese and dark mode render without overflow', async () => {
   assert.match(await p.$eval('#presets', (e) => e.textContent), /Personalizado/);
   assert.deepEqual(p.errors, []);
 });
+
+test('"Works with Hevy" badge is shown, links out, and is served from our own origin (demo contacts no third party)', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const hosts = new Set();
+  ctx.on('request', (r) => hosts.add(new URL(r.url()).host));
+  const p = await newPage(ctx);
+  await p.goto(`${BASE}/deload/?demo`);
+  await p.waitForSelector('.hevy-badge img');
+  assert.ok(await p.$eval('.hevy-badge img', (i) => i.complete && i.naturalWidth > 0), 'badge image loads');
+  assert.match(await p.$eval('.hevy-badge', (a) => a.href), /^https:\/\/www\.hevyapp\.com\/\?utm_source=deload_planner/);
+  assert.equal(await p.$eval('.hevy-badge img', (i) => i.alt), 'Works with Hevy');
+  assert.deepEqual([...hosts].filter((h) => h !== `localhost:${PORT}`), [], 'no request leaves our origin');
+  assert.ok(await noOverflow(p));
+});

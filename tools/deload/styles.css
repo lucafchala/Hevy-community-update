@@ -163,3 +163,6 @@ footer a { color:var(--acc); }
 /* narrow phones: four presets in one row overflow (e.g. "Personalizado"), so use two rows */
 .step > * { min-width:0; }
 @media (max-width:400px) { #presets { grid-auto-flow:row; grid-template-columns:1fr 1fr; } }
+
+.hevy-badge { display:inline-block; margin-top:24px; line-height:0; }
+.hevy-badge img { display:block; height:52px; width:132px; }
