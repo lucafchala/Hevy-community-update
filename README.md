@@ -64,7 +64,8 @@ No dependencies for the site itself (plain ES modules, no build step to develop)
 site/            landing page for the hub (served at /)
 shared/          theme.css and the favicon, used by every page (served at /shared/ and /favicon.ico)
 tools/<name>/    one folder per tool: index.html, styles.css, src/, test/, bin/, docs/, README.md   (served at /<name>/)
-worker/          Cloudflare Worker: serves the built site and proxies /v1/* to the Hevy API
+worker/          Cloudflare Worker: serves the built site, proxies /v1/* to the Hevy API, and handles /oauth/*
+e2e/             browser tests (npm run e2e)
 scripts/         serve.mjs (dev server), build.mjs (-> dist/), check.mjs, test.mjs
 docs/            deployment notes
 marketing/       launch material (videos, copy)
