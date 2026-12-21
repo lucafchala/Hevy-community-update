@@ -22,7 +22,7 @@ Código: https://github.com/lucafchala/Hevy-community-update
 2. Os cortes ficaram muito fortes, fracos ou certos?
 3. Algo quebrou ou confundiu? Principalmente entrar com o Hevy pelo celular.
 
-Obs.: o login com Hevy ainda está em fase de testes e tem vagas limitadas. Se não conseguir entrar, a demo funciona pra todo mundo. Os percentuais são padrões baseados em evidência, não um protocolo oficial, então feedback sincero ajuda muito 🙏
+Obs.: o app foi aprovado pelo Hevy, então o login já funciona pra qualquer conta. Quem não usa Hevy pode testar pela demo. Os percentuais são padrões baseados em evidência, não um protocolo oficial, então feedback sincero ajuda muito 🙏
 
 _Projeto independente, sem vínculo com o Hevy._
 
@@ -46,6 +46,6 @@ Source: https://github.com/lucafchala/Hevy-community-update
 2. Were the cuts too much, too little, or about right?
 3. Anything broken or confusing? Especially signing in with Hevy on your phone.
 
-Heads up: Hevy sign-in is still in testing with limited spots. If you can't get in, the demo works for everyone. The percentages are evidence-informed defaults, not an official protocol, so honest feedback helps a lot 🙏
+Heads up: Hevy has approved the app, so sign-in now works for any account. No Hevy? The demo works for everyone. The percentages are evidence-informed defaults, not an official protocol, so honest feedback helps a lot 🙏
 
 _Independent community project, not affiliated with Hevy._
