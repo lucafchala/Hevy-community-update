@@ -2,6 +2,8 @@
 
 **Free tools that turn your [Hevy](https://www.hevyapp.com) training log into answers.** They run in your browser, nothing is stored on a server, and every tool has a demo so you can try it without an account.
 
+<a href="https://www.hevyapp.com/?utm_source=deload_planner&utm_medium=badge&utm_campaign=works-with-hevy" target="_blank" rel="noopener"><img src="shared/works-with-hevy-dark.svg" alt="Works with Hevy" width="132" height="52"></a>
+
 [![Watch the 38-second demo](docs/media/deload-demo.gif)](marketing/deload-video/deload-vertical-en.mp4)
 
 <sub>Click the preview for the full video with narration (38 s). Also in Portuguese: [vídeo em português](marketing/deload-video/deload-vertical-pt.mp4).</sub>
