@@ -190,6 +190,34 @@ test('the "Deload" folder is found past the first page of folders', async () => 
   await p.click('#save'); await saveMsg(p, 'Saved');
   assert.equal(posts.folders, 0, 'no second Deload folder');
   assert.equal(posts.routines[0].folder_id, 77);
+  assert.match(await p.$eval('#saveMsg', (e) => e.textContent), /to the “Deload” folder/);
+});
+
+test('without access to the folders, "Saved" does not claim the routine is in the Deload folder', async () => {
+  const { ctx, p, posts } = await signedInPlan();
+  await ctx.route('**/v1/routine_folders*', (r) => r.fulfill({ status: 403, json: {} }));
+  await p.click('#save'); await saveMsg(p, 'Saved');
+  assert.equal(posts.routines[0].folder_id, 'demo-ul', 'it stays next to the original routine');
+  assert.match(await p.$eval('#saveMsg', (e) => e.textContent), /outside the “Deload” folder/);
+});
+
+test('a history longer than what the page loads says so under "All time"', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mockWorker(ctx);
+  const all = demoWorkouts(); let asked = 0;
+  await ctx.route('**/v1/workouts*', (r) => { asked++; const page = Number(new URL(r.request().url()).searchParams.get('page')); return r.fulfill({ json: { page, page_count: 40, workouts: page <= 6 ? all.slice((page - 1) * 10, page * 10) : [] } }); });
+  await ctx.addInitScript(() => sessionStorage.setItem('deload.oauth', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 3.6e6, username: 'tester' })));
+  const p = await newPage(ctx);
+  await p.goto(`${BASE}/deload/`);
+  await p.waitForSelector('#range', { state: 'attached' });
+  await p.evaluate(() => { document.querySelector('#range').closest('details').open = true; });
+  await p.selectOption('#range', '0');
+  assert.match(await p.$eval('.rangebar .hint', (e) => e.textContent), /the most this page loads/);
+  await p.selectOption('#range', '1');
+  assert.match(await p.$eval('.rangebar .hint', (e) => e.textContent), /in range/);
+  assert.equal(asked, 12);
+  assert.ok(await noOverflow(p));
+  assert.deepEqual(p.errors, []);
 });
 
 test('"Saved" goes away when the plan changes, and saving offline asks to check the connection', async () => {

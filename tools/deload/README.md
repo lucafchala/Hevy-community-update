@@ -28,7 +28,8 @@ A guided four-step flow, nothing is shown until you connect or open the demo:
 - **Return-to-normal week** (original sets/reps, ~95% of pre-deload weight) next to the deload week.
 - **Personalised.** Rep zones from your recent training, plate step inferred per exercise (barbell 2.5 kg, cable stacks etc.).
 - **Save to Hevy** into a "Deload" folder, one routine at a time or the whole program at once. Your existing routines are never touched.
-  If "Save all" stops halfway, pressing it again sends only the routines still missing.
+  If "Save all" stops halfway, pressing it again sends only the routines still missing. If the folder can't be opened, the copy goes
+  next to the original routine and the message says so.
 - **Deload labels and manual marks.** Weeks titled "deload"/"descarga" are detected; tap a week on the chart (or press Enter on it) to mark or unmark it.
 - **Chart + backtest**, **shareable result card** (PNG), **kg / lb**, **English / Português**, **mobile friendly**, **CLI and agent skill**.
 
@@ -70,6 +71,7 @@ exercises are left alone.
 ≥40% of lifts over the last 3 weeks vs the 3 before (+2; ≥25% +1), last week's volume >115% of the recent average (+1). The strength and effort signals wait until 3 loading weeks after a deload,
 so the tired weeks before it don't ask for another one. Full weeks off since your last workout count as rest.
 Score ≤1 none, 2 Light, 3-5 Standard, ≥6 Deep. A deload week is detected from your labels/marks, or as volume ≤65% of the median of your last 4 loading weeks, but only if volume comes back (≥75%) within 3 weeks; a drop that never recovers is a layoff, not a deload. A lift only counts for the strength signal if it was trained in at least 2 weeks of each comparison window. The block length is the median of your last few blocks. History before a break of 3+ empty weeks is ignored, and you choose how far back to analyse (1, 3, 6, 12, 24, 36 months or all time; default 6).
+Weeks run Monday to Sunday in your own time zone. The page loads your latest 120 workouts and says so when there are more.
 Needs at least 4 weeks of history; your usual block length is learned from your past deloads (default 6, clamped 4-8).
 
 ## Research basis and honest limits
