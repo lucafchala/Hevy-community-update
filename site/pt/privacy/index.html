@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Política de privacidade · Hevy tools</title>
+<meta name="description" content="Como as Hevy tools tratam seus dados: tudo no seu navegador, nada guardado em servidor, sem conta e sem rastreamento.">
+<link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/shared/apple-touch-icon.png">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="stylesheet" href="/shared/theme.css">
+<link rel="stylesheet" href="/shared/legal.css">
+<link rel="alternate" hreflang="en" href="https://hevy.lucafchala.com/privacy/">
+<link rel="alternate" hreflang="pt" href="https://hevy.lucafchala.com/pt/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://hevy.lucafchala.com/privacy/">
+</head>
+<body>
+<div class="wrap">
+  <nav><a href="/pt/">← Hevy tools</a><a href="/privacy/" hreflang="en" lang="en">English</a></nav>
+  <main>
+  <h1>Política de privacidade</h1>
+  <p class="date">Última atualização: 16 de dezembro de 2026 · tradução da versão em inglês</p>
+
+  <div class="box">
+    <b>Em resumo</b>
+    <ul>
+      <li>Seus dados do Hevy são usados no seu navegador para montar o plano.</li>
+      <li>Não guardamos esses dados em nenhum servidor. Não existem contas.</li>
+      <li>Sem anúncios, sem análise de uso, sem rastreamento, sem scripts de terceiros. Nunca vendemos nem compartilhamos seus dados.</li>
+      <li>Você escolhe o que compartilhar com o app na tela do próprio Hevy e pode desconectar quando quiser.</li>
+    </ul>
+  </div>
+
+  <h2>1. Quem somos</h2>
+  <p>Hevy tools (<code>hevy.lucafchala.com</code>) é um projeto comunitário independente, gratuito e de código aberto que funciona com a API do Hevy. Não tem vínculo com o Hevy nem é endossado por ele. O código-fonte é público em <a href="https://github.com/lucafchala/Hevy-community-update" rel="noopener">github.com/lucafchala/Hevy-community-update</a>, então você pode conferir tudo o que está descrito aqui.</p>
+
+  <h2>2. O que as ferramentas usam</h2>
+  <table>
+    <tr><th>Dado</th><th>Para quê</th><th>Onde fica</th></tr>
+    <tr><td><b>Login do Hevy</b> (tokens de acesso e de renovação) ou uma chave de API pessoal que você cola</td><td>Pedir seus dados ao Hevy em seu nome</td><td>Só na aba do navegador (armazenamento de sessão). A chave colada fica na página e não é salva. Os dois somem quando você fecha a aba ou aperta Desconectar.</td></tr>
+    <tr><td><b>Seus treinos e rotinas do Hevy</b>: exercícios, séries, cargas, repetições, RPE, datas, nomes das rotinas</td><td>Descobrir se você precisa de um deload e montar o plano</td><td>Na memória do navegador enquanto a página está aberta. Não são salvos em lugar nenhum.</td></tr>
+    <tr><td><b>Seu nome de usuário e ID do Hevy</b> (informados pelo Hevy quando você conecta)</td><td>Mostrar “Conectado como …”</td><td>Só na aba do navegador, junto com os tokens.</td></tr>
+    <tr><td><b>Preferências de exibição</b>: idioma, unidades, período da análise, itens que você marca</td><td>Lembrar suas escolhas</td><td>No armazenamento local do navegador, só no seu aparelho.</td></tr>
+  </table>
+  <p>Não pedimos seu nome, e-mail, senha nem dados de pagamento, e não usamos sua foto de perfil do Hevy. Quando você conecta, o app pede ao Hevy só o acesso de que precisa: ler seus treinos e rotinas e criar rotinas e pastas de rotinas. Você vê exatamente o que é pedido na tela de consentimento do Hevy antes de aprovar.</p>
+
+  <h2>3. O que as ferramentas gravam na sua conta</h2>
+  <p>Só se você apertar <b>Salvar no Hevy</b>, a ferramenta cria uma pasta de rotinas e rotinas na sua própria conta, pela API do Hevy. Ela não edita nem apaga seus treinos, rotinas ou exercícios existentes. As rotinas salvas são suas: você pode renomear ou apagar no Hevy quando quiser.</p>
+
+  <h2>4. O que guardamos do nosso lado</h2>
+  <p><b>Nada sobre você.</b> Não temos banco de dados, contas de usuário nem rastreadores de análise ou publicidade. O site não carrega scripts, fontes ou widgets de terceiros e não usa cookies. Os modos Demonstração e Colar nunca falam com o Hevy.</p>
+  <p>O cartão de compartilhamento é desenhado no seu navegador. Ele só é compartilhado se você decidir enviar pelo menu do seu aparelho, e “Copiar JSON” só coloca texto na sua área de transferência.</p>
+
+  <h2>5. Por onde os dados passam</h2>
+  <p>O navegador não consegue chamar a API do Hevy diretamente, então o site roda um pequeno Worker da Cloudflare que faz duas coisas:</p>
+  <ul>
+    <li><b>Encaminha os pedidos</b> (<code>/v1/*</code>) para <code>api.hevyapp.com</code> e devolve a resposta do Hevy.</li>
+    <li><b>Conclui o login</b> (<code>/oauth/token</code>): troca o código de uso único do Hevy, ou o seu token de renovação, por tokens novos, usando o segredo do app. Esse segredo fica guardado na Cloudflare e nunca é enviado ao seu navegador.</li>
+  </ul>
+  <p>O Worker só repassa seus tokens, sua chave e seus dados. Ele não registra, guarda nem inspeciona nada disso, e não ativamos o registro de pedidos. As conexões usam HTTPS.</p>
+
+  <h2>6. Outras empresas envolvidas</h2>
+  <ul>
+    <li>O <b>Hevy</b> recebe seus pedidos e guarda seus dados de treino, conforme a <a href="https://www.hevyapp.com/privacy-policy/" rel="noopener">política de privacidade do Hevy</a>.</li>
+    <li>A <b>Cloudflare</b> hospeda o site e o Worker. Como qualquer hospedagem, pode tratar dados comuns de conexão, como o seu endereço IP, para entregar o site e mantê-lo seguro, conforme a <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">política de privacidade da Cloudflare</a>. Isso pode envolver servidores fora do seu país.</li>
+    <li>O <b>GitHub</b> hospeda o código-fonte público. O site não envia seus dados para lá.</li>
+  </ul>
+  <p>Ninguém mais recebe seus dados por este projeto.</p>
+
+  <h2>7. Suas escolhas e direitos</h2>
+  <ul>
+    <li><b>Desconecte</b> na ferramenta, ou feche a aba, para limpar seus tokens e dados da página.</li>
+    <li><b>Revogue o acesso</b> do app, ou gere outra chave de API, na sua conta do Hevy quando quiser.</li>
+    <li><b>Apague</b> no Hevy as rotinas que a ferramenta criou.</li>
+    <li><b>Limpe</b> o armazenamento local do site nas configurações do navegador para remover as preferências salvas.</li>
+  </ul>
+  <p>Como não guardamos dados pessoais seus, não há nada para exportarmos ou apagarmos. Para os seus dados do Hevy, use as ferramentas e os direitos oferecidos pelo próprio Hevy. Se você está num lugar com lei de proteção de dados (como União Europeia, Reino Unido ou Brasil), mantém todos os direitos que ela garante e pode falar com a gente sobre eles.</p>
+
+  <h2>8. Segurança</h2>
+  <p>Os tokens duram pouco (o de acesso, uma hora) e ficam só na aba do seu navegador. O segredo do app nunca sai do Worker. Não conseguimos ver seus dados, o que limita o que poderia ser exposto, mas nenhum sistema é perfeitamente seguro: use a versão mais recente do navegador e revogue o acesso no Hevy se achar que um token ou uma chave vazou.</p>
+
+  <h2>9. Crianças</h2>
+  <p>As ferramentas não são voltadas a crianças menores de 13 anos, e não coletamos informações delas de forma consciente.</p>
+
+  <h2>10. Mudanças e contato</h2>
+  <p>Se esta política mudar, a data no topo muda junto, e todas as versões anteriores ficam no histórico do repositório público. Para dúvidas ou preocupações, abra uma issue em <a href="https://github.com/lucafchala/Hevy-community-update/issues" rel="noopener">github.com/lucafchala/Hevy-community-update/issues</a>.</p>
+
+  </main>
+  <footer>Projeto comunitário independente, sem vínculo com o Hevy nem endosso dele.</footer>
+</div>
+</body>
+</html>
