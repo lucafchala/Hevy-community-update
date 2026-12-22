@@ -10,7 +10,7 @@ import { demoWorkouts, demoRoutines, demoFolders } from './demo.js';
 import { cardModel, drawCard } from './card.js';
 import { fmtWeight, stepChoices } from './units.js';
 import { groupPrograms, repsText, exerciseDelta, volumeDelta } from './programs.js';
-import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, authHeaders, rememberState, takeState, SESSION_KEY } from './oauth.js';
+import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, refreshRefused, authHeaders, rememberState, takeState, SESSION_KEY } from './oauth.js';
 import { t, setLang, getLang, detectLang, LANGS, reasonText } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -105,7 +105,7 @@ function setData(workouts, routines = [], folders = []) {
   S.all = workouts; S.workouts = scopeWorkouts(workouts, S.range); S.folders = folders;
   S.templates = [...routines.map((r) => asTemplate(r, 'routine')), ...workouts.slice(0, 8).map((w) => asTemplate(w, 'workout'))].filter((t0) => t0.exercises?.length);
   S.programs = groupPrograms(S.templates, folders, [t('folder_name')]);
-  S.program = null; S.routine = null; S.hasData = true; S.presetTouched = false;
+  S.program = null; S.routine = null; S.hasData = true; S.presetTouched = false; savedInBatch.clear();
   reanalyze();
   go('check');
 }
@@ -132,14 +132,17 @@ const saveSession = (x) => { session = x; try { x ? sessionStorage.setItem(SESSI
 
 async function tokenCall(payload) {
   const res = await fetch(location.origin + '/oauth/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
-  if (!res.ok) throw new Error('token ' + res.status);
+  if (!res.ok) throw Object.assign(new Error(t('err_api', { n: res.status })), { status: res.status });
   return res.json();
 }
 let refreshing = null; // refresh tokens are single-use: never refresh twice at once
 function refreshSession() {
   refreshing ??= tokenCall({ refresh_token: session.refresh })
     .then((r) => { saveSession(mergeRefresh(session, r)); })
-    .catch(() => { saveSession(null); renderConnection(); throw new Error(t('oauth_session')); })
+    .catch((e) => {
+      if (!refreshRefused(e.status)) throw e; // a blip: keep the session, the next call tries again
+      saveSession(null); renderConnection(); throw new Error(t('oauth_session'));
+    })
     .finally(() => { refreshing = null; });
   return refreshing;
 }
@@ -436,28 +439,45 @@ $('backPlan').onclick = () => go(S.programs.length > 1 ? 'program' : 'check');
 async function ensureFolder() {
   try {
     const name = t('folder_name');
-    const j = await api('GET', '/v1/routine_folders?page=1&pageSize=10');
-    const hit = (j.routine_folders ?? []).find((f) => f.title === name);
-    if (hit) return hit.id;
+    for (let p = 1, last = 1; p <= last && p <= 10; p++) { // past page 1 too, or people with 10+ folders get a new "Deload" on every save
+      const j = await api('GET', `/v1/routine_folders?page=${p}&pageSize=10`);
+      const hit = (j.routine_folders ?? []).find((f) => f.title === name);
+      if (hit) return hit.id;
+      last = j.page_count ?? 1;
+    }
     const c = await api('POST', '/v1/routine_folders', { routine_folder: { title: name } });
     return c.routine_folder?.id ?? c.id ?? null;
   } catch { return null; } // saving still works, just without the folder
 }
 const saveBody = (tpl, folderId) => toCreateRoutineBody(tpl, planFor(tpl), S.preset, routineExtras(tpl, S.mode, folderId));
 
-$('save').onclick = async () => {
+// Every POST creates a new routine in the person's account: one save at a time (a double tap made two copies), and "Save all"
+// after a failure sends only what is still missing.
+let saving = false;
+const savedInBatch = new Set();
+async function saveOnce(fn) {
+  if (saving) return;
+  saving = true;
+  try { await fn(); } finally { saving = false; }
+}
+$('save').onclick = () => saveOnce(async () => {
   if (!S.live) { go('connect'); return; }
   try { const folder = await ensureFolder(); await api('POST', '/v1/routines', saveBody(S.routine, folder)); $('saveMsg').textContent = t('saved_one', { folder: t('folder_name') }); }
   catch (e) { $('saveMsg').textContent = t('save_err', { msg: e.message }); }
-};
-$('saveAll').onclick = async () => {
+});
+$('saveAll').onclick = () => saveOnce(async () => {
   const routines = S.program.items.filter((x) => x.kind === 'routine');
   try {
     const folder = await ensureFolder(); let n = 0;
-    for (const r of routines) { await api('POST', '/v1/routines', saveBody(r, folder)); $('saveMsg').textContent = `${++n}/${routines.length}`; }
+    for (const r of routines) {
+      const key = JSON.stringify(saveBody(r, null)); // without the folder: a failed folder lookup must not make it look new
+      if (!savedInBatch.has(key)) { await api('POST', '/v1/routines', saveBody(r, folder)); savedInBatch.add(key); }
+      $('saveMsg').textContent = `${++n}/${routines.length}`;
+    }
+    savedInBatch.clear();
     $('saveMsg').textContent = t('saved_all', { n, folder: t('folder_name') });
   } catch (e) { $('saveMsg').textContent = t('save_err', { msg: e.message }); }
-};
+});
 $('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.stringify(saveBody(S.routine, null), null, 2)); $('saveMsg').textContent = t('copied'); };
 $('card').onclick = async () => {
   const canvas = drawCard(document.createElement('canvas'), cardModel({ before: S.routine.exercises, after: S.out, presetName: presetName(S.preset), mode: S.mode, unit: S.unit, lang: getLang() }));

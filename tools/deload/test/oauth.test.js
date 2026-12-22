@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, authHeaders } from '../src/oauth.js';
+import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, refreshRefused, authHeaders } from '../src/oauth.js';
 
 test('oauth: authorize URL carries client id, redirect uri and state', () => {
   const u = new URL(buildAuthorizeUrl({ clientId: 'cid', redirectUri: 'https://x.dev/deload/', state: 'abc' }));
@@ -46,4 +46,9 @@ test('state is remembered once, expires, and survives being read from another ta
   rememberState(st, 'old', 1000);
   assert.equal(takeState(st, 1000 + STATE_TTL_MS + 1), null); // expired
   assert.equal(takeState(fakeStore()), null);
+});
+
+test('a failed refresh only ends the session when Hevy refused the token', () => {
+  for (const s of [400, 401, 403]) assert.equal(refreshRefused(s), true, String(s));
+  for (const s of [undefined, 408, 429, 500, 502, 503]) assert.equal(refreshRefused(s), false, String(s)); // undefined = no network
 });
