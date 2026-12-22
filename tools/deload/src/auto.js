@@ -14,9 +14,12 @@ import { zoneForReps, setReps } from './deload.js';
 import { LB } from './units.js';
 
 const DAY = 86400000;
-export const weekStart = (d) => { // Monday 00:00 UTC
-  const t = new Date(d); const day = (t.getUTCDay() + 6) % 7;
-  return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() - day);
+// The Monday of the person's own week (local calendar), as a key: that date at 00:00 UTC. In UTC days, a Sunday 21:30 session
+// in Brazil counted in the next week. Keys stay whole weeks apart across DST and match the marks already saved.
+// To show one as a date, format it with timeZone 'UTC'.
+export const weekStart = (d) => {
+  const t = new Date(d); const day = (t.getDay() + 6) % 7;
+  return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate() - day);
 };
 const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod, splitPeriods } from '../src/auto.js';
+import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod, splitPeriods, weekStart } from '../src/auto.js';
 import { buildSeries } from '../src/series.js';
 import { scopeWorkouts, RANGES } from '../src/range.js';
 import { volumeChartSVG } from '../src/chart.js';
@@ -155,4 +155,19 @@ test('chart: the strength line is split at a break instead of bridging it', () =
   const series = [1, 1.02, 1.01, 1.03, null, null, null, null, null, 0.98, 1, 1.01].map(s);
   assert.equal((volumeChartSVG(series).match(/<polyline/g) ?? []).length, 2);
   assert.equal((volumeChartSVG(series.filter((x) => x.strength != null).slice(0, 4)).match(/<polyline/g) ?? []).length, 1);
+});
+
+test('weeks follow the local calendar, not UTC', () => {
+  const tz = process.env.TZ;
+  try {
+    const mon = (d) => new Date(weekStart(d)).toISOString().slice(0, 10);
+    process.env.TZ = 'America/Sao_Paulo';
+    assert.equal(mon('2026-12-14T00:30:00Z'), '2026-12-07', 'Sunday 21:30 in Brazil is still last week');
+    assert.equal(mon('2026-12-14T03:00:00Z'), '2026-12-14', 'Monday 00:00 in Brazil');
+    process.env.TZ = 'Asia/Tokyo';
+    assert.equal(mon('2026-12-13T16:00:00Z'), '2026-12-14', 'Monday 01:00 in Tokyo');
+    process.env.TZ = 'America/New_York'; // DST starts on Sunday 2026-03-08
+    assert.equal(weekStart('2026-03-09T12:00:00Z') - weekStart('2026-03-02T12:00:00Z'), 7 * 86400000);
+    assert.equal(weekStart(weekStart('2026-12-16T12:00:00Z') + 2 * 86400000), weekStart('2026-12-16T12:00:00Z'), 'the backtest asks two days into a week');
+  } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
 });

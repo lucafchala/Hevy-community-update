@@ -31,6 +31,7 @@ const S = {
 setLang(store.get('deload.lang', detectLang()));
 let saving = false; // see saveOnce
 
+const weekDate = (key) => new Intl.DateTimeFormat(getLang(), { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(key); // week keys are UTC midnights (auto.js)
 const shortDate = (ms) => new Intl.DateTimeFormat(getLang(), { month: 'short', day: 'numeric' }).format(ms);
 const say = (text, cls = '') => { $('status').className = 'msg ' + cls; $('status').textContent = text; };
 const presetName = (k) => t(`preset_${k}`);
@@ -164,6 +165,7 @@ async function pages(path, field, max) {
     const j = await api('GET', `${path}?page=${p}&pageSize=10`);
     all.push(...j[field]);
     if (p >= (j.page_count ?? 1)) break;
+    if (p === max) all.capped = true; // there is more history than we load
     if (field === 'workouts') say(t('st_loading', { n: all.length })); // routines and folders load at the same time: one counter is enough
   }
   return all;
@@ -263,7 +265,7 @@ function renderInsight() {
   const hasMarks = S.marks.add.length + S.marks.remove.length > 0;
   const rangeBar = `<div class="rangebar"><label>${t('range_label')}
       <select id="range">${RANGES.map((m) => `<option value="${m}"${m === S.range ? ' selected' : ''}>${t(m ? 'range_m' : 'range_all', { n: m })}</option>`).join('')}</select></label>
-      <span class="hint">${t('range_note', { w: t('n_workouts', { n: S.workouts.length }) })}</span></div>`;
+      <span class="hint">${t(S.all.capped && S.workouts.length === S.all.length ? 'range_capped' : 'range_note', { w: t('n_workouts', { n: S.workouts.length }) })}</span></div>`;
   el.innerHTML = `<div class="verdict">
       <span class="pill ${a.due ? 'warn' : 'ok'}">${t(a.due ? 'rec_yes' : 'rec_no')}</span>
       <b>${a.due ? t('verdict_yes', { preset: presetName(a.preset) }) : t('verdict_no')}</b>
@@ -275,7 +277,7 @@ function renderInsight() {
       <div class="legend"><span><i style="background:var(--bar)"></i>${t('lg_volume')}</span><span><i style="background:var(--warn)"></i>${t('lg_deload')}</span><span><i style="background:var(--bar-part)"></i>${t('lg_current')}</span><span><i style="background:var(--line-c);height:3px;vertical-align:3px"></i>${t('lg_strength')}</span></div>
       <div class="chart-hint hint"><span>${t('chart_hint')}</span>${hasMarks ? `<button class="linkbtn" id="resetMarks">${t('chart_reset')}</button>` : ''}</div>
       ${rows.length ? `<details style="margin-top:14px"><summary>${t('backtest_sum')}</summary>
-        <div class="bt">${rows.map((r) => `<span class="${r.due ? 'due' : ''}" title="${shortDate(r.weekStart)}"></span>`).join('')}</div>
+        <div class="bt">${rows.map((r) => `<span class="${r.due ? 'due' : ''}" title="${weekDate(r.weekStart)}"></span>`).join('')}</div>
         <p class="hint" style="margin-top:6px">${t('backtest_hint')}</p></details>` : ''}
     </details>`;
   el.querySelector('.chartbox').ontoggle = (e) => { S.chartOpen = e.target.open; };
@@ -470,7 +472,7 @@ async function saveOnce(fn) {
   try { await fn(); } finally { saving = false; $('save').disabled = $('saveAll').disabled = !S.out; }
 }
 $('save').onclick = () => (!S.live ? go('connect') : saveOnce(async () => {
-  try { const folder = await ensureFolder(); await api('POST', '/v1/routines', saveBody(S.routine, folder)); $('saveMsg').textContent = t('saved_one', { folder: t('folder_name') }); }
+  try { const folder = await ensureFolder(); await api('POST', '/v1/routines', saveBody(S.routine, folder)); $('saveMsg').textContent = t(folder == null ? 'saved_one_nofolder' : 'saved_one', { folder: t('folder_name') }); }
   catch (e) { $('saveMsg').textContent = t('save_err', { msg: errText(e).replace(/\.$/, '') }); }
 }));
 $('saveAll').onclick = () => saveOnce(async () => {
@@ -483,7 +485,7 @@ $('saveAll').onclick = () => saveOnce(async () => {
       $('saveMsg').textContent = `${++n}/${routines.length}`;
     }
     savedInBatch.clear();
-    $('saveMsg').textContent = t('saved_all', { n, folder: t('folder_name') });
+    $('saveMsg').textContent = t(folder == null ? 'saved_all_nofolder' : 'saved_all', { n, folder: t('folder_name') });
   } catch (e) { $('saveMsg').textContent = t('save_err', { msg: errText(e).replace(/\.$/, '') }); }
 });
 $('copy').onclick = async () => {
