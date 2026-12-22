@@ -36,6 +36,8 @@ export function mergeRefresh(prev, res, now = Date.now()) {
   return { ...next, userId: next.userId ?? prev?.userId ?? null, username: next.username ?? prev?.username ?? null };
 }
 export const needsRefresh = (s, now = Date.now(), skewMs = 60_000) => !!s && now >= s.exp - skewMs;
+/** Did a failed refresh end the session? Only when Hevy refused the token; no network, a 5xx or a rate limit say nothing about it. */
+export const refreshRefused = (status) => status >= 400 && status < 500 && status !== 408 && status !== 429;
 export const authHeaders = (session, apiKey) => (session ? { Authorization: `Bearer ${session.access}` } : { 'api-key': apiKey });
 
 // The sign-in "state" must survive the round trip even when the phone finishes it in another tab or browser window

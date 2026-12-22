@@ -143,6 +143,69 @@ test('signed in: reads workouts, "Save all" posts every routine into the Deload 
   assert.deepEqual(p.errors, []);
 });
 
+// Opens the plan with "Save all" ready. `onWrite(n, body)` answers the n-th POST /v1/routines (null = the usual success).
+async function signedInPlan({ folderPages, onWrite, session = {} } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mockWorker(ctx);
+  const posts = { routines: [], folders: 0 };
+  await ctx.route('**/v1/routines', async (r) => {
+    if (r.request().method() !== 'POST') return r.fallback();
+    posts.routines.push(r.request().postDataJSON().routine);
+    await new Promise((ok) => setTimeout(ok, 150));
+    return r.fulfill(onWrite?.(posts.routines.length) ?? { json: { routine: [{ id: 'new' }] } });
+  });
+  if (folderPages) await ctx.route('**/v1/routine_folders*', (r) => {
+    if (r.request().method() === 'POST') { posts.folders++; return r.fulfill({ json: { routine_folder: { id: 999 } } }); }
+    const page = Number(new URL(r.request().url()).searchParams.get('page'));
+    return r.fulfill({ json: { page, page_count: folderPages.length, routine_folders: folderPages[page - 1] } });
+  });
+  await ctx.addInitScript((x) => { if (!sessionStorage.getItem('deload.oauth')) sessionStorage.setItem('deload.oauth', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 3.6e6, username: 'tester', ...x })); }, session);
+  const p = await newPage(ctx);
+  await p.goto(`${BASE}/deload/`);
+  await p.waitForSelector('#toProgram:not([hidden])');
+  await p.click('#toProgram'); await p.click('.choice[data-p="0"]');
+  return { ctx, p, posts };
+}
+const saveMsg = (p, re) => p.waitForFunction((x) => new RegExp(x).test(document.querySelector('#saveMsg')?.textContent ?? ''), re);
+
+test('a double tap on Save creates one routine, not two', async () => {
+  const { p, posts } = await signedInPlan();
+  await p.dblclick('#save');
+  await saveMsg(p, 'Saved'); await p.waitForTimeout(500);
+  assert.equal(posts.routines.length, 1);
+});
+
+test('"Save all" after a failure halfway sends only the missing routines', async () => {
+  const { p, posts } = await signedInPlan({ onWrite: (n) => (n === 2 ? { status: 500, json: {} } : null) });
+  await p.click('#saveAll'); await saveMsg(p, '500');
+  await p.click('#saveAll'); await saveMsg(p, 'Saved');
+  const titles = posts.routines.map((r) => r.title);
+  assert.equal(titles.length, new Set(titles).size + 1, `only the failed one is sent twice: ${titles}`);
+  assert.equal(titles[1], titles[2]);
+});
+
+test('the "Deload" folder is found past the first page of folders', async () => {
+  const many = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, title: `Block ${i + 1}` }));
+  const { p, posts } = await signedInPlan({ folderPages: [many, [{ id: 77, title: 'Deload' }]] });
+  await p.click('#save'); await saveMsg(p, 'Saved');
+  assert.equal(posts.folders, 0, 'no second Deload folder');
+  assert.equal(posts.routines[0].folder_id, 77);
+});
+
+test('a token refresh that fails for a moment does not end the session', async () => {
+  const { ctx, p, posts } = await signedInPlan();
+  await p.evaluate(() => sessionStorage.setItem('deload.oauth', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('deload.oauth')), exp: 1 })));
+  let token = 503;
+  await ctx.route('**/oauth/token', (r) => (token === 200 ? r.fallback() : r.fulfill({ status: token, json: {} })));
+  await p.reload();
+  await p.waitForFunction(() => /503/.test(document.querySelector('#status').textContent));
+  assert.equal(await p.$eval('#connectedBox', (e) => e.hidden), false, 'still connected');
+  token = 200;
+  await p.click('#reloadLive');
+  await p.waitForSelector('#toProgram:not([hidden])');
+  assert.equal(posts.routines.length, 0);
+});
+
 test('OAuth redirect can land in a different tab than the one that started the sign-in', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await mockWorker(ctx);
