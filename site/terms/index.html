@@ -12,12 +12,12 @@
 <link rel="stylesheet" href="/shared/theme.css">
 <style>
   .wrap { max-width:720px; margin:0 auto; padding:22px 20px 56px; }
-  nav { margin-bottom:36px; }
-  nav a { color:var(--fg); font-weight:700; text-decoration:none; }
+  nav { margin-bottom:24px; }
+  nav a { display:inline-block; padding:8px 0; color:var(--fg); font-weight:700; text-decoration:none; }
   h1 { font-size:clamp(28px, 6vw, 38px); letter-spacing:-.02em; margin:0 0 6px; }
   .date { color:var(--mut); font-size:14px; margin:0 0 28px; }
   h2 { font-size:19px; margin:30px 0 8px; letter-spacing:-.01em; }
-  p, li { color:var(--fg); line-height:1.6; }
+  p, li { overflow-wrap:anywhere; color:var(--fg); line-height:1.6; }
   ul { padding-left:20px; }
   a { color:var(--acc); }
   .box { background:var(--acc-soft); border-radius:var(--r); padding:14px 18px; margin:0 0 8px; }
@@ -27,6 +27,7 @@
 <body>
 <div class="wrap">
   <nav><a href="/">← Hevy tools</a></nav>
+  <main>
   <h1>Terms of service</h1>
   <p class="date">Last updated: 16 December 2026</p>
 
@@ -70,6 +71,7 @@
   <h2>9. Changes and contact</h2>
   <p>We may update these terms. The date at the top shows the latest version, and every earlier version is in the public repository history. Continuing to use the tools after a change means you accept the new terms. For questions, open an issue at <a href="https://github.com/lucafchala/Hevy-community-update/issues" rel="noopener">github.com/lucafchala/Hevy-community-update/issues</a>.</p>
 
+  </main>
   <footer>An independent community project, not affiliated with or endorsed by Hevy. <a href="/privacy/">Privacy policy</a></footer>
 </div>
 </body>

@@ -1,12 +1,12 @@
 /* Shared design tokens + base for every page on this site (light/dark follows the OS). */
   :root {
     --bg:#f4f5f8; --card:#fff; --line:#e1e5ec; --line-strong:#8a93a5; --fg:#10131a; --mut:#525b6b; --acc:#1d4ed8; --acc-soft:#e6eeff; --on-acc:#fff;
-    --ok:#0b6b4b; --ok-soft:#e1f4ec; --warn:#94400a; --warn-soft:#fdeed6; --bar:#c9d6f5; --bar-part:#e4eafa; --line-c:#2f6bff;
+    --ok:#0b6b4b; --ok-soft:#e1f4ec; --warn:#94400a; --warn-soft:#fdeed6; --err:#b42318; --bar:#c9d6f5; --bar-part:#e4eafa; --line-c:#2f6bff;
     --r:18px; --shadow:0 1px 2px rgba(16,19,26,.05), 0 8px 24px rgba(16,19,26,.06);
   }
   @media (prefers-color-scheme: dark) { :root {
     --bg:#0c0e13; --card:#161a22; --line:#262c38; --line-strong:#6b768c; --fg:#f1f3f7; --mut:#a3acbd; --shadow:none; --acc:#6c97ff; --acc-soft:#1b2744; --on-acc:#0c0e13;
-    --ok:#4cd6a0; --ok-soft:#10281f; --warn:#f2b45a; --warn-soft:#2c2111; --bar:#2c3b66; --bar-part:#1f2740; --line-c:#8fb0ff;
+    --ok:#4cd6a0; --ok-soft:#10281f; --warn:#f2b45a; --warn-soft:#2c2111; --err:#ff8f85; --bar:#2c3b66; --bar-part:#1f2740; --line-c:#8fb0ff;
   } }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif; }
@@ -15,3 +15,4 @@
   h1 { margin:0; font-size:26px; letter-spacing:-.02em; }
   [hidden] { display:none !important; }
   a { color:var(--acc); }
+  a:focus-visible { outline:2px solid var(--acc); outline-offset:3px; border-radius:4px; }

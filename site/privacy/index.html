@@ -12,12 +12,12 @@
 <link rel="stylesheet" href="/shared/theme.css">
 <style>
   .wrap { max-width:720px; margin:0 auto; padding:22px 20px 56px; }
-  nav { margin-bottom:36px; }
-  nav a { color:var(--fg); font-weight:700; text-decoration:none; }
+  nav { margin-bottom:24px; }
+  nav a { display:inline-block; padding:8px 0; color:var(--fg); font-weight:700; text-decoration:none; }
   h1 { font-size:clamp(28px, 6vw, 38px); letter-spacing:-.02em; margin:0 0 6px; }
   .date { color:var(--mut); font-size:14px; margin:0 0 24px; }
   h2 { font-size:19px; margin:32px 0 8px; letter-spacing:-.01em; }
-  p, li { color:var(--fg); line-height:1.6; }
+  p, li { overflow-wrap:anywhere; color:var(--fg); line-height:1.6; }
   ul { padding-left:20px; }
   li { margin:4px 0; }
   a { color:var(--acc); }
@@ -25,14 +25,22 @@
   .box { background:var(--acc-soft); border-radius:var(--r); padding:14px 18px; margin:0 0 8px; }
   .box ul { margin:8px 0 0; }
   table { width:100%; border-collapse:collapse; font-size:14px; margin:8px 0; }
-  th, td { text-align:left; vertical-align:top; padding:9px 10px; border-bottom:1px solid var(--line); line-height:1.5; }
+  th, td { text-align:left; vertical-align:top; padding:9px 10px; border-bottom:1px solid var(--line); line-height:1.5; overflow-wrap:anywhere; }
   th { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  @media (max-width:560px) { /* three columns do not fit a phone: one block per kind of data */
+    th { display:none; }
+    tr { display:block; padding:10px 0; border-bottom:1px solid var(--line); }
+    td { display:block; padding:3px 0; border:0; }
+    td:nth-child(2)::before { content:"Why: "; color:var(--mut); }
+    td:nth-child(3)::before { content:"Where it lives: "; color:var(--mut); }
+  }
   footer { margin-top:40px; padding-top:18px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <nav><a href="/">← Hevy tools</a></nav>
+  <main>
   <h1>Privacy policy</h1>
   <p class="date">Last updated: 16 December 2026</p>
 
@@ -100,6 +108,7 @@
   <h2>10. Changes and contact</h2>
   <p>If this policy changes, the date at the top changes with it, and every earlier version is in the public repository history. For questions or concerns, open an issue at <a href="https://github.com/lucafchala/Hevy-community-update/issues" rel="noopener">github.com/lucafchala/Hevy-community-update/issues</a>.</p>
 
+  </main>
   <footer>An independent community project, not affiliated with or endorsed by Hevy.</footer>
 </div>
 </body>
