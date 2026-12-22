@@ -25,5 +25,10 @@ for (const f of files.filter((f) => f.endsWith('.html'))) {
     if (!existsSync(path)) { bad++; console.error(`${f} references missing file: ${ref}`); }
   }
 }
+// The English and Portuguese pages are separate files: a change to one that forgets the other shows up as a different shape.
+for (const p of ['index.html', 'privacy/index.html', 'terms/index.html']) {
+  const shape = (f) => { const s = readFileSync(f, 'utf8').replace(/<(\/?)(b|code)\b[^>]*>/g, ''); return [...s.matchAll(/<(h1|h2|p|li|td|article|a|time)\b/g)].map((m) => m[1]).join(' ') + (s.match(/Last updated: (.*?20\d\d)|atualização: (.*?20\d\d)/) ? ' dated' : ''); };
+  if (shape(join('site', p)) !== shape(join('site/pt', p))) { bad++; console.error(`site/${p} and site/pt/${p} have different content: update both`); }
+}
 if (bad) process.exit(1);
 console.log('check ok');

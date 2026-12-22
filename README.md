@@ -61,8 +61,8 @@ No dependencies for the site itself (plain ES modules, no build step to develop)
 ## Layout
 
 ```
-site/            landing page for the hub (served at /)
-shared/          theme.css and the favicon, used by every page (served at /shared/ and /favicon.ico)
+site/            landing page for the hub, privacy and terms (served at /); site/pt/ has the same pages in Portuguese (served at /pt/)
+shared/          theme.css, hub.css, legal.css and the favicon, used by every page (served at /shared/ and /favicon.ico)
 tools/<name>/    one folder per tool: index.html, styles.css, src/, test/, bin/, docs/, README.md   (served at /<name>/)
 worker/          Cloudflare Worker: serves the built site, proxies /v1/* to the Hevy API, and handles /oauth/*
 e2e/             browser tests (npm run e2e)
@@ -76,7 +76,7 @@ marketing/       launch material (videos, copy)
 
 1. Create `tools/<name>/` with an `index.html`. Use absolute URLs (`/shared/theme.css`, `/<name>/styles.css`, `/<name>/src/app.js`) so the page works with or without a trailing slash.
 2. Put pure logic in `tools/<name>/src/`, tests in `tools/<name>/test/*.test.js`, and a `README.md`.
-3. Add a card to `site/index.html` and a row to the table above.
+3. Add a card to `site/index.html` and `site/pt/index.html`, and a row to the table above.
 4. `npm run check`. The build (`scripts/build.mjs`) publishes every folder in `tools/` automatically; `test/`, `bin/`, `docs/` and markdown stay out of the site.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.

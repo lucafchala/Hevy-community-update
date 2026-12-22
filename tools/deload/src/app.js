@@ -44,6 +44,7 @@ const signed = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 // ---------- static text, language, units ----------
 function applyI18n() {
   document.documentElement.lang = getLang();
+  document.querySelector('[data-i18n="nav_all"]').href = getLang() === 'pt' ? '/pt/' : '/'; // the hub has one page per language
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   if (sameOrigin) $('proxy').placeholder = t('proxy_same');
