@@ -4,6 +4,7 @@ import { analyze, inferWeightStep, detectDeloads, weeklySummary, currentPeriod, 
 import { buildSeries } from '../src/series.js';
 import { scopeWorkouts, RANGES } from '../src/range.js';
 import { volumeChartSVG } from '../src/chart.js';
+import { demoWorkouts } from '../src/demo.js';
 
 const NOW = Date.parse('2026-12-16T12:00:00Z'); // Wednesday
 const monday = (weeksAgo) => Date.parse('2026-12-14T09:00:00Z') - weeksAgo * 7 * 86400000;
@@ -34,6 +35,27 @@ test('detects a deload week and just-deloaded lifter is not due', () => {
   const full = weeklySummary(h).filter((w) => w.start < Date.parse('2026-12-14'));
   assert.deepEqual(detectDeloads(full).length, 1);
   assert.equal(analyze(h, NOW).due, false);
+});
+
+test('weeks off since the last workout are rest: no deload is advised in the middle of a break', () => {
+  for (const off of [1, 2, 3, 6]) {
+    const h = [];
+    for (let a = 8 + off; a > off; a--) h.push(wk(a, 100)); // an 8-week block, then `off` empty weeks up to today
+    const r = analyze(h, NOW);
+    assert.equal(r.due, false, `${off} weeks off: ${r.reasons}`);
+    assert.equal(r.weeksSince, 0);
+  }
+  assert.equal(analyze(history(8, (a) => wk(a, 100)), NOW).due, true); // still training: the same block is due
+});
+
+test('old fatigue does not ask for a second deload right after the first', () => {
+  const WEEK = 7 * 86400000, d = demoWorkouts(NOW); // demo: strength down and RPE up in the last 3 weeks
+  assert.equal(analyze(d, NOW).due, true);
+  const deload = d.filter((w) => w.id.startsWith('demo-15-')).map((w) => ({ ...w, title: 'Deload', start_time: new Date(Date.parse(w.start_time) + WEEK).toISOString(),
+    exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.slice(0, 2).map((s) => ({ ...s, rpe: 6 })) })) }));
+  const r = analyze([...deload, ...d], NOW + WEEK);
+  assert.equal(r.weeksSince, 0);
+  assert.equal(r.due, false, String(r.reasons));
 });
 
 test('infers plate step and personal zones', () => {

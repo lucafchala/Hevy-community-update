@@ -26,11 +26,13 @@ const working = (s) => s.type !== 'warmup' && Number.isFinite(s.weight_kg) && s.
 const DELOAD_RE = /deload|descarga|descarreg|semana leve/i;
 export const isLabelledDeload = (w) => DELOAD_RE.test(w.title ?? '') || DELOAD_RE.test(w.description ?? '') || (w.exercises ?? []).some((e) => DELOAD_RE.test(e.notes ?? ''));
 
+const emptyWeek = (start) => ({ start, volume: 0, sessions: 0, labelled: 0, e1rm: new Map(), rpe: new Map() });
+
 export function weeklySummary(workouts) {
   const weeks = new Map();
   for (const w of workouts) {
     const k = weekStart(w.start_time);
-    const wk = weeks.get(k) ?? { start: k, volume: 0, sessions: 0, labelled: 0, e1rm: new Map(), rpe: new Map() };
+    const wk = weeks.get(k) ?? emptyWeek(k);
     wk.sessions++;
     if (isLabelledDeload(w)) wk.labelled++;
     for (const ex of w.exercises ?? []) for (const s of ex.sets ?? []) {
@@ -45,7 +47,7 @@ export function weeklySummary(workouts) {
   if (!weeks.size) return [];
   const keys = [...weeks.keys()].sort((a, b) => a - b); // fill empty weeks (volume 0) between first and last
   const out = [];
-  for (let t = keys[0]; t <= keys[keys.length - 1]; t += 7 * DAY) out.push(weeks.get(t) ?? { start: t, volume: 0, sessions: 0, labelled: 0, e1rm: new Map(), rpe: new Map() });
+  for (let t = keys[0]; t <= keys[keys.length - 1]; t += 7 * DAY) out.push(weeks.get(t) ?? emptyWeek(t));
   return out;
 }
 
@@ -165,6 +167,11 @@ export function analyze(workouts, now = Date.now(), opts = {}) {
   }
 
   const deloads = detectDeloads(full, opts.marks);
+  // Weeks off since the last workout: the history ends there, so they are not in `full` yet. They are rest, exactly as they
+  // will count once the next workout is logged; without them someone two weeks into a break was told a deload is due.
+  for (let s = full[full.length - 1].start + 7 * DAY; s < thisWeek; s += 7 * DAY) {
+    deloads.push(full.length); full.push(emptyWeek(s));
+  }
   const isDeload = new Set(deloads);
   const lastDeload = deloads.length ? deloads[deloads.length - 1] : -1;
   const weeksSince = full.length - 1 - lastDeload; // loading weeks since (or since start)
@@ -181,12 +188,15 @@ export function analyze(workouts, now = Date.now(), opts = {}) {
   // windows of loading weeks only (deload weeks have artificially low loads/RPE)
   const loading = full.filter((_, i) => !isDeload.has(i)).slice(-6);
   const recent = loading.slice(-3), before = loading.slice(-6, -3);
+  // Until 3 loading weeks have passed since the last deload (or week off), `recent` still holds the tired weeks from before it:
+  // counting them told people who had just deloaded, as advised, to deload again.
+  const fresh = weeksSince >= recent.length;
 
   // noise guard: a lift only counts if it was trained in at least 2 different weeks of each window
   const freq = (ws, id) => ws.filter((w) => w.e1rm.has(id)).length;
   const a = best(recent), b = best(before);
   const shared = [...a.keys()].filter((id) => b.has(id) && freq(recent, id) >= 2 && freq(before, id) >= 2);
-  if (shared.length >= 3) {
+  if (fresh && shared.length >= 3) {
     const down = shared.filter((id) => a.get(id) < 0.98 * b.get(id)).length, share = down / shared.length;
     if (share >= 0.4) { score += 2; why('strength_down', { down, total: shared.length }, `Estimated strength is down on ${down} of ${shared.length} lifts.`); }
     else if (share >= 0.25) { score += 1; why('strength_dip', { down, total: shared.length }, `Estimated strength dipped on ${down} of ${shared.length} lifts.`); }
@@ -195,7 +205,7 @@ export function analyze(workouts, now = Date.now(), opts = {}) {
   // effort drift: same lifts, same-ish loading, but RPE higher
   const diffs = [...new Set([...recent, ...before].flatMap((w) => [...w.rpe.keys()]))]
     .map((id) => [rpeOf(recent, id), rpeOf(before, id)]).filter(([x, y]) => x != null && y != null).map(([x, y]) => x - y);
-  if (diffs.length >= 3) {
+  if (fresh && diffs.length >= 3) {
     const shift = r1(mean(diffs));
     if (shift >= 1) { score += 2; why('rpe_up', { shift }, `Effort is up ${shift} RPE points on the same lifts (sets are closer to failure).`); }
     else if (shift >= 0.5) { score += 1; why('rpe_rise', { shift }, `Effort crept up ${shift} RPE points on the same lifts.`); }
