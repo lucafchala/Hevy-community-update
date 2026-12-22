@@ -1,5 +1,6 @@
 // Tiny i18n: t(key, params). Plural forms via key_one / key_other when params.n is given (Intl.PluralRules).
-// Add a language = add a dictionary below; the test checks every language has every English key.
+// Numbers in params get the language's decimal separator. Add a language = add a dictionary below; the test checks every language has every English key.
+import { decimal } from './units.js';
 export const LANGS = { en: 'English', pt: 'Português' };
 
 const en = {
@@ -8,7 +9,7 @@ const en = {
   subtitle: 'Know when to deload, and how.',
   data: 'Data', demo: 'Demo', hevy: 'Hevy', paste: 'Paste',
   demo_hint: 'Synthetic 16-week history so you can try everything without an account.', load_demo: 'Load demo data',
-  connect_hevy: 'Connect with Hevy', oauth_hint: 'Read-only. Your data stays in this browser.',
+  connect_hevy: 'Connect with Hevy', oauth_hint: 'Your data stays in this browser. Nothing is written to Hevy unless you press Save.',
   use_key: 'Or use a personal API key (Hevy Pro)', connected_as: 'Connected as {name}', disconnect: 'Disconnect', reload_data: 'Reload my data',
   oauth_denied: 'Connection cancelled on Hevy.', oauth_err: 'Could not finish connecting to Hevy. Please try again.', oauth_state: 'The sign-in could not be verified. Please try again.', oauth_session: 'Your Hevy session ended. Connect again.',
   key_ph: 'Hevy API key (Pro)', connect: 'Connect & analyze', conn_settings: 'Connection settings',
@@ -30,6 +31,7 @@ const en = {
   need_q: 'Do you need a deload?', need_empty: 'Load workout history to get a recommendation.',
   rec_yes: 'Deload recommended', rec_no: 'Not yet', verdict_yes: '{preset} deload', verdict_no: 'Keep training',
   lg_volume: 'weekly volume', lg_deload: 'detected deload', lg_current: 'current week', lg_strength: 'strength index',
+  warmup: 'Warm-up set', chart_label: 'Weekly training volume with deload weeks and strength trend',
   chart_deload: 'deload', chart_hint: 'Tap a bar to mark a deload week.',
   chart_reset: 'Reset my marks',
   backtest_sum: 'What would it have said in past weeks?', backtest_hint: 'One square per week. Amber = a deload would have been advised.',
@@ -41,9 +43,9 @@ const en = {
   save_err: '{msg}. Use Copy JSON as a fallback.', folder_name: 'Deload', title_deload: '{name} - Deload ({preset})', title_return: '{name} - Return week',
   notes_deload: 'Deload week. Weights/reps scaled by training zone.', notes_return: 'Return week after a deload. Weights at 95% of pre-deload load.',
   foot: 'Not medical advice.', foot_sources: 'Sources and limits',
-  st_demo: 'Demo data loaded.', st_paste: 'Loaded pasted data.', st_key: 'Enter your API key first.', st_conn: 'Connecting…', st_loading: 'Loading {what}… {n}',
+  st_demo: 'Demo data loaded.', st_paste: 'Loaded pasted data.', st_key: 'Enter your API key first.', st_conn: 'Connecting…', st_loading: 'Loading your workouts… {n}', saving: 'Saving…',
   st_loaded: 'Loaded {w} and {r}.', n_workouts_one: '{n} workout', n_workouts_other: '{n} workouts', n_routines_one: '{n} routine', n_routines_other: '{n} routines',
-  err_key: 'Hevy rejected the credentials', err_api: 'Hevy API error {n}', err_cors: 'Could not reach the Hevy API from the browser (likely CORS). Add a proxy URL under Connection settings, or use Paste.', err_json: 'That is not valid JSON.',
+  err_key: 'Hevy rejected the credentials', err_api: 'Hevy API error {n}', err_cors: 'Could not reach the Hevy API from the browser (likely CORS). Add a proxy URL under Connection settings, or use Paste.', err_net: 'Could not reach Hevy. Check your connection and try again.', err_json: 'That is not valid JSON.', copy_err: 'The browser did not allow copying.',
   r_need_history: 'Need at least 4 weeks of history to personalise.',
   r_block_over_one: '{n} week since your last deload; your usual block is ~{typical}.', r_block_over_other: '{n} weeks since your last deload; your usual block is ~{typical}.',
   r_block_soon_one: '{n} week into a ~{typical}-week block; a deload is coming up.', r_block_soon_other: '{n} weeks into a ~{typical}-week block; a deload is coming up.',
@@ -66,12 +68,12 @@ const en = {
 };
 
 const pt = {
-  nav_all: 'Todas as ferramentas', nav_source: 'Código',
+  nav_all: 'Ferramentas', nav_source: 'Código',
   title: 'Planejador de Deload', title_sub: 'para o Hevy',
   subtitle: 'Saiba quando fazer deload e como.',
   data: 'Dados', demo: 'Demo', hevy: 'Hevy', paste: 'Colar',
   demo_hint: 'Histórico sintético de 16 semanas para testar tudo sem conta.', load_demo: 'Carregar dados de demonstração',
-  connect_hevy: 'Conectar com o Hevy', oauth_hint: 'Somente leitura. Seus dados ficam neste navegador.',
+  connect_hevy: 'Conectar com o Hevy', oauth_hint: 'Seus dados ficam neste navegador. Nada é gravado no Hevy sem você tocar em Salvar.',
   use_key: 'Ou use uma chave de API pessoal (Hevy Pro)', connected_as: 'Conectado como {name}', disconnect: 'Desconectar', reload_data: 'Recarregar meus dados',
   oauth_denied: 'Conexão cancelada no Hevy.', oauth_err: 'Não foi possível concluir a conexão com o Hevy. Tente de novo.', oauth_state: 'Não foi possível verificar o login. Tente de novo.', oauth_session: 'Sua sessão do Hevy terminou. Conecte de novo.',
   key_ph: 'Chave da API do Hevy (Pro)', connect: 'Conectar e analisar', conn_settings: 'Configurações de conexão',
@@ -93,6 +95,7 @@ const pt = {
   need_q: 'Você precisa de um deload?', need_empty: 'Carregue o histórico de treinos para receber uma recomendação.',
   rec_yes: 'Deload recomendado', rec_no: 'Ainda não', verdict_yes: 'Deload {preset}', verdict_no: 'Continue treinando',
   lg_volume: 'volume semanal', lg_deload: 'deload detectado', lg_current: 'semana atual', lg_strength: 'índice de força',
+  warmup: 'Série de aquecimento', chart_label: 'Volume semanal de treino, com semanas de deload e tendência de força',
   chart_deload: 'deload', chart_hint: 'Toque numa barra para marcar uma semana de deload.',
   chart_reset: 'Limpar minhas marcações',
   backtest_sum: 'O que ele teria dito nas semanas passadas?', backtest_hint: 'Um quadrado por semana. Âmbar = teria indicado deload.',
@@ -104,9 +107,9 @@ const pt = {
   save_err: '{msg}. Use Copiar JSON como alternativa.', folder_name: 'Deload', title_deload: '{name} - Deload ({preset})', title_return: '{name} - Semana de retorno',
   notes_deload: 'Semana de deload. Cargas/reps ajustadas por zona de treino.', notes_return: 'Semana de retorno após deload. Cargas a 95% do que você usava antes.',
   foot: 'Não é aconselhamento médico.', foot_sources: 'Fontes e limites',
-  st_demo: 'Dados de demonstração carregados.', st_paste: 'Dados colados carregados.', st_key: 'Informe sua chave da API primeiro.', st_conn: 'Conectando…', st_loading: 'Carregando {what}… {n}',
+  st_demo: 'Dados de demonstração carregados.', st_paste: 'Dados colados carregados.', st_key: 'Informe sua chave da API primeiro.', st_conn: 'Conectando…', st_loading: 'Carregando seus treinos… {n}', saving: 'Salvando…',
   st_loaded: '{w} e {r} carregados.', n_workouts_one: '{n} treino', n_workouts_other: '{n} treinos', n_routines_one: '{n} rotina', n_routines_other: '{n} rotinas',
-  err_key: 'O Hevy recusou as credenciais', err_api: 'Erro da API do Hevy {n}', err_cors: 'Não foi possível acessar a API do Hevy pelo navegador (provavelmente CORS). Adicione um proxy nas configurações de conexão ou use Colar.', err_json: 'JSON inválido.',
+  err_key: 'O Hevy recusou as credenciais', err_api: 'Erro da API do Hevy {n}', err_cors: 'Não foi possível acessar a API do Hevy pelo navegador (provavelmente CORS). Adicione um proxy nas configurações de conexão ou use Colar.', err_net: 'Não foi possível falar com o Hevy. Confira sua conexão e tente de novo.', err_json: 'JSON inválido.', copy_err: 'O navegador não deixou copiar.',
   r_need_history: 'São necessárias pelo menos 4 semanas de histórico para personalizar.',
   r_block_over_one: '{n} semana desde o último deload; seu bloco costuma durar ~{typical}.', r_block_over_other: '{n} semanas desde o último deload; seu bloco costuma durar ~{typical}.',
   r_block_soon_one: '{n} semana de um bloco de ~{typical}; o deload está chegando.', r_block_soon_other: '{n} semanas de um bloco de ~{typical}; o deload está chegando.',
@@ -141,7 +144,7 @@ export function t(key, params = {}, l = lang) {
     if ((DICT[l] ?? en)[`${key}_${form}`] ?? en[`${key}_${form}`]) k = `${key}_${form}`;
   }
   const s = (DICT[l] ?? en)[k] ?? en[k] ?? key;
-  return s.replace(/\{(\w+)\}/g, (_, p) => (params[p] ?? `{${p}}`));
+  return s.replace(/\{(\w+)\}/g, (_, p) => (params[p] === undefined ? `{${p}}` : typeof params[p] === 'number' ? decimal(params[p], l) : params[p] ?? `{${p}}`));
 }
 
 /** Localised text for one analysis reason item ({code, ...params}). */

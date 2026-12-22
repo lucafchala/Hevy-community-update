@@ -8,7 +8,7 @@ import { volumeChartSVG } from './chart.js';
 import { backtest } from './backtest.js';
 import { demoWorkouts, demoRoutines, demoFolders } from './demo.js';
 import { cardModel, drawCard } from './card.js';
-import { fmtWeight, stepChoices } from './units.js';
+import { decimal, fmtWeight, stepChoices } from './units.js';
 import { groupPrograms, repsText, exerciseDelta, volumeDelta } from './programs.js';
 import { makeState, buildAuthorizeUrl, parseCallback, toSession, mergeRefresh, needsRefresh, refreshRefused, authHeaders, rememberState, takeState, SESSION_KEY } from './oauth.js';
 import { t, setLang, getLang, detectLang, LANGS, reasonText } from './i18n.js';
@@ -29,13 +29,13 @@ const S = {
   unit: store.get('deload.unit', 'kg'), range: store.get('deload.range', DEFAULT_RANGE), marks: store.get('deload.marks', { add: [], remove: [] }),
 };
 setLang(store.get('deload.lang', detectLang()));
+let saving = false; // see saveOnce
 
 const shortDate = (ms) => new Intl.DateTimeFormat(getLang(), { month: 'short', day: 'numeric' }).format(ms);
 const say = (text, cls = '') => { $('status').className = 'msg ' + cls; $('status').textContent = text; };
 const presetName = (k) => t(`preset_${k}`);
 const cutText = (m) => (m >= 1 ? t('cut_none') : `−${Math.round((1 - m) * 100)}%`);
-const fmtW = (kg) => (kg == null ? 'BW' : `${fmtWeight(kg, S.unit)} ${S.unit}`);
-const cell = (x) => `${x.weight_kg == null ? 'BW' : fmtWeight(x.weight_kg, S.unit)} × ${repsText({ reps: x.reps ?? null, rep_range: x.rep_range ?? null })}`;
+const cell = (x) => `${x.weight_kg == null ? 'BW' : fmtWeight(x.weight_kg, S.unit, getLang())} × ${repsText({ reps: x.reps ?? null, rep_range: x.rep_range ?? null })}`;
 const initials = (n) => n.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 const hue = (n) => [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const signed = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
@@ -51,7 +51,7 @@ function buildSelects() {
   $('lang').innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   $('lang').value = getLang(); $('unit').value = S.unit;
   const keep = $('step').value;
-  $('step').innerHTML = `<option value="auto">${t('auto')}</option>` + stepChoices(S.unit).map(([l, kg]) => `<option value="${kg}">${l}</option>`).join('');
+  $('step').innerHTML = `<option value="auto">${t('auto')}</option>` + stepChoices(S.unit).map(([l, kg]) => `<option value="${kg}">${decimal(l, getLang())}</option>`).join('');
   if ([...$('step').options].some((o) => o.value === keep)) $('step').value = keep;
 }
 $('lang').onchange = () => { setLang($('lang').value); store.set('deload.lang', getLang()); applyI18n(); buildSelects(); renderConnection(); renderStep(); };
@@ -164,10 +164,12 @@ async function pages(path, field, max) {
     const j = await api('GET', `${path}?page=${p}&pageSize=10`);
     all.push(...j[field]);
     if (p >= (j.page_count ?? 1)) break;
-    say(t('st_loading', { what: field, n: all.length }));
+    if (field === 'workouts') say(t('st_loading', { n: all.length })); // routines and folders load at the same time: one counter is enough
   }
   return all;
 }
+// Behind our Worker there is no CORS: a failed fetch is the person's connection, not something a proxy setting fixes.
+const errText = (e) => (e instanceof TypeError ? t(sameOrigin ? 'err_net' : 'err_cors') : e.message);
 async function loadLive() {
   busy(true); go('connect');
   try {
@@ -179,7 +181,7 @@ async function loadLive() {
     ]);
     S.live = true; S.pasted = false; busy(false); say('');
     setData(workouts, routines, folders);
-  } catch (e) { busy(false); say(e instanceof TypeError ? t('err_cors') : e.message, 'err'); }
+  } catch (e) { busy(false); say(errText(e), 'err'); }
 }
 $('loadApi').onclick = () => {
   if (!$('key').value.trim()) return say(t('st_key'), 'err');
@@ -269,7 +271,7 @@ function renderInsight() {
     <ul class="why">${a.reasonItems.map((r) => `<li>${esc(reasonText(r))}</li>`).join('')}</ul>
     <details class="chartbox" ${S.chartOpen ? 'open' : ''}><summary>${t('show_chart')}</summary>
       ${rangeBar}
-      ${volumeChartSVG(series, { ...(narrow ? { width: 400, height: 230 } : {}), locale: getLang(), unit: S.unit, deloadLabel: t('chart_deload') })}
+      ${volumeChartSVG(series, { ...(narrow ? { width: 320, height: 230 } : {}), locale: getLang(), unit: S.unit, deloadLabel: t('chart_deload'), label: t('chart_label') })}
       <div class="legend"><span><i style="background:var(--bar)"></i>${t('lg_volume')}</span><span><i style="background:var(--warn)"></i>${t('lg_deload')}</span><span><i style="background:var(--bar-part)"></i>${t('lg_current')}</span><span><i style="background:var(--line-c);height:3px;vertical-align:3px"></i>${t('lg_strength')}</span></div>
       <div class="chart-hint hint"><span>${t('chart_hint')}</span>${hasMarks ? `<button class="linkbtn" id="resetMarks">${t('chart_reset')}</button>` : ''}</div>
       ${rows.length ? `<details style="margin-top:14px"><summary>${t('backtest_sum')}</summary>
@@ -278,7 +280,14 @@ function renderInsight() {
     </details>`;
   el.querySelector('.chartbox').ontoggle = (e) => { S.chartOpen = e.target.open; };
   $('range').onchange = (e) => setRange(+e.target.value);
-  el.querySelectorAll('rect[data-start]').forEach((r) => r.onclick = () => toggleMark(+r.dataset.start));
+  el.querySelectorAll('rect[data-start]').forEach((r) => {
+    r.onclick = () => toggleMark(+r.dataset.start);
+    r.onkeydown = (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault(); toggleMark(+r.dataset.start);
+      el.querySelector(`rect[data-start="${r.dataset.start}"]`)?.focus(); // the chart was redrawn: keep the keyboard on the same week
+    };
+  });
   const rb = $('resetMarks'); if (rb) rb.onclick = () => { S.marks = { add: [], remove: [] }; store.set('deload.marks', S.marks); reanalyze(); renderInsight(); };
 }
 $('toProgram').onclick = () => {
@@ -305,7 +314,7 @@ $('backCheck').onclick = () => go('check');
 function renderPresets() {
   const rec = S.analysis?.preset;
   $('presets').innerHTML = [...Object.keys(PRESETS), 'custom'].map((k) => `<button data-p="${k}" aria-pressed="${k === S.preset}">${presetName(k)}${k === rec ? `<small>${t('recommended_for_you')}</small>` : ''}</button>`).join('');
-  $('presets').querySelectorAll('button').forEach((b) => b.onclick = () => { S.preset = b.dataset.p; S.presetTouched = true; renderPresets(); renderPlan(); });
+  $('presets').querySelectorAll('button').forEach((b) => b.onclick = () => { S.preset = b.dataset.p; S.presetTouched = true; renderPresets(); renderPlan(); $('presets').querySelector('[aria-pressed=true]').focus(); });
   const p = PRESETS[S.preset] ?? customPreset(S.custom), pct = (m) => (m === 1 ? t('same') : `${m > 1 ? '+' : '−'}${Math.round(Math.abs(1 - m) * 100)}%`);
   $('presetHint').textContent = t(`blurb_${S.preset}`);
   $('customBox').hidden = S.preset !== 'custom'; $('ratios').hidden = S.preset === 'custom';
@@ -396,13 +405,14 @@ function renderPlanPage() {
   $('changeProgram').hidden = S.programs.length < 2;
   $('tabs').hidden = p.items.length < 2;
   $('tabs').innerHTML = p.items.map((x, i) => `<button role="tab" data-i="${i}" aria-selected="${x === S.routine}">${esc(tabLabel(x))}</button>`).join('');
-  $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { S.routine = p.items[+b.dataset.i]; renderPlanPage(); });
+  $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { S.routine = p.items[+b.dataset.i]; renderPlanPage(); $('tabs').querySelector('[aria-selected=true]').focus(); });
   renderPresets(); renderPlan();
 }
 
 function renderPlan() {
   const out = S.routine ? planFor(S.routine) : null;
   S.out = out;
+  if (!saving) $('saveMsg').textContent = ''; // "Saved" was about the previous plan
   const routines = (S.program?.items ?? []).filter((x) => x.kind === 'routine');
   $('copy').disabled = !out; $('card').disabled = !out;
   $('save').disabled = !out;
@@ -426,7 +436,7 @@ function renderPlan() {
     return `<article class="ex"><header><span class="av" style="--h:${hue(e.title ?? '')}" aria-hidden="true">${esc(initials(e.title ?? ''))}</span>
         <div class="exh"><h4>${esc(e.title ?? e.exercise_template_id)}</h4><span class="zone">${zone}</span></div></header>
       <table class="sets"><thead><tr><th>${t('th_set')}</th><th>${t('th_before')}</th><th>${t('th_after')} (${S.unit} × ${t('reps')})</th></tr></thead><tbody>${rows.map((r) =>
-        `<tr><td class="n ${r.b.type === 'warmup' ? 'w' : ''}">${r.label}</td><td class="b">${cell(r.b)}</td><td class="a ${r.a ? '' : 'gone'}">${r.a ? cell(r.a) : t('set_removed')}</td></tr>`).join('')}</tbody></table>
+        `<tr><td class="n ${r.b.type === 'warmup' ? 'w' : ''}"${r.b.type === 'warmup' ? ` title="${t('warmup')}"` : ''}>${r.label}</td><td class="b">${cell(r.b)}</td><td class="a ${r.a ? '' : 'gone'}">${r.a ? cell(r.a) : t('set_removed')}</td></tr>`).join('')}</tbody></table>
       ${chips ? `<div class="chips">${chips}</div>` : ''}</article>`;
   }).join('');
 }
@@ -453,18 +463,16 @@ const saveBody = (tpl, folderId) => toCreateRoutineBody(tpl, planFor(tpl), S.pre
 
 // Every POST creates a new routine in the person's account: one save at a time (a double tap made two copies), and "Save all"
 // after a failure sends only what is still missing.
-let saving = false;
 const savedInBatch = new Set();
 async function saveOnce(fn) {
   if (saving) return;
-  saving = true;
-  try { await fn(); } finally { saving = false; }
+  saving = true; $('save').disabled = $('saveAll').disabled = true; $('saveMsg').textContent = t('saving');
+  try { await fn(); } finally { saving = false; $('save').disabled = $('saveAll').disabled = !S.out; }
 }
-$('save').onclick = () => saveOnce(async () => {
-  if (!S.live) { go('connect'); return; }
+$('save').onclick = () => (!S.live ? go('connect') : saveOnce(async () => {
   try { const folder = await ensureFolder(); await api('POST', '/v1/routines', saveBody(S.routine, folder)); $('saveMsg').textContent = t('saved_one', { folder: t('folder_name') }); }
-  catch (e) { $('saveMsg').textContent = t('save_err', { msg: e.message }); }
-});
+  catch (e) { $('saveMsg').textContent = t('save_err', { msg: errText(e).replace(/\.$/, '') }); }
+}));
 $('saveAll').onclick = () => saveOnce(async () => {
   const routines = S.program.items.filter((x) => x.kind === 'routine');
   try {
@@ -476,9 +484,12 @@ $('saveAll').onclick = () => saveOnce(async () => {
     }
     savedInBatch.clear();
     $('saveMsg').textContent = t('saved_all', { n, folder: t('folder_name') });
-  } catch (e) { $('saveMsg').textContent = t('save_err', { msg: e.message }); }
+  } catch (e) { $('saveMsg').textContent = t('save_err', { msg: errText(e).replace(/\.$/, '') }); }
 });
-$('copy').onclick = async () => { await navigator.clipboard.writeText(JSON.stringify(saveBody(S.routine, null), null, 2)); $('saveMsg').textContent = t('copied'); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(saveBody(S.routine, null), null, 2)); $('saveMsg').textContent = t('copied'); }
+  catch { $('saveMsg').textContent = t('copy_err'); }
+};
 $('card').onclick = async () => {
   const canvas = drawCard(document.createElement('canvas'), cardModel({ before: S.routine.exercises, after: S.out, presetName: presetName(S.preset), mode: S.mode, unit: S.unit, lang: getLang() }));
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
