@@ -43,3 +43,13 @@ test('chart renders an svg with a deload marker and a strength line', () => {
   assert.match(svg, /polyline/);
   assert.equal(volumeChartSVG([]), '');
 });
+
+test('Portuguese shows a decimal comma in weights and reasons, English keeps the point', async () => {
+  const { fmtWeight, decimal } = await import('../src/units.js');
+  const { reasonText } = await import('../src/i18n.js');
+  assert.equal(fmtWeight(87.5, 'kg', 'pt'), '87,5');
+  assert.equal(fmtWeight(87.5), '87.5');
+  assert.equal(decimal('1.25 kg', 'pt'), '1,25 kg');
+  assert.match(reasonText({ code: 'rpe_up', shift: 1.5 }, 'pt'), /1,5 pontos/);
+  assert.match(reasonText({ code: 'rpe_up', shift: 1.5 }, 'en'), /1\.5 RPE/);
+});

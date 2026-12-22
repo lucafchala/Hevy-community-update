@@ -29,7 +29,7 @@ A guided four-step flow, nothing is shown until you connect or open the demo:
 - **Personalised.** Rep zones from your recent training, plate step inferred per exercise (barbell 2.5 kg, cable stacks etc.).
 - **Save to Hevy** into a "Deload" folder, one routine at a time or the whole program at once. Your existing routines are never touched.
   If "Save all" stops halfway, pressing it again sends only the routines still missing.
-- **Deload labels and manual marks.** Weeks titled "deload"/"descarga" are detected; tap a chart bar to mark or unmark a week.
+- **Deload labels and manual marks.** Weeks titled "deload"/"descarga" are detected; tap a week on the chart (or press Enter on it) to mark or unmark it.
 - **Chart + backtest**, **shareable result card** (PNG), **kg / lb**, **English / Português**, **mobile friendly**, **CLI and agent skill**.
 
 ### Using your real Hevy data

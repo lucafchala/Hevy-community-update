@@ -4,14 +4,14 @@ import { fmtWeight } from './units.js';
 
 const MAX_ROWS = 7;
 const firstWorking = (sets) => sets.find((s) => s.type !== 'warmup' && (s.weight_kg != null || s.reps != null));
-const fmtSet = (s, unit) => (s ? `${fmtWeight(s.weight_kg ?? null, unit)}×${s.reps ?? (s.rep_range ? `${s.rep_range.start}–${s.rep_range.end}` : '–')}` : '–');
+const fmtSet = (s, unit, lang) => (s ? `${fmtWeight(s.weight_kg ?? null, unit, lang)}×${s.reps ?? (s.rep_range ? `${s.rep_range.start}–${s.rep_range.end}` : '–')}` : '–');
 
 /**
  * @param {{before: import('./types.js').Exercise[], after: import('./types.js').Exercise[], presetName: string,
  *   mode: 'deload'|'return', unit: 'kg'|'lb', lang: string}} o
  */
 export function cardModel({ before, after, presetName, mode, unit = 'kg', lang = 'en' }) {
-  const rows = after.map((ex, i) => ({ name: ex.title ?? ex.exercise_template_id, from: fmtSet(firstWorking(before[i].sets), unit), to: fmtSet(firstWorking(ex.sets), unit) }));
+  const rows = after.map((ex, i) => ({ name: ex.title ?? ex.exercise_template_id, from: fmtSet(firstWorking(before[i].sets), unit, lang), to: fmtSet(firstWorking(ex.sets), unit, lang) }));
   return {
     title: t(mode === 'return' ? 'c_title_return' : 'c_title_deload', {}, lang),
     sub: mode === 'return' ? `${unit} · 95%` : t('c_sub', { preset: presetName }, lang) + ` · ${unit}`,

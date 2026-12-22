@@ -192,6 +192,28 @@ test('the "Deload" folder is found past the first page of folders', async () => 
   assert.equal(posts.routines[0].folder_id, 77);
 });
 
+test('"Saved" goes away when the plan changes, and saving offline asks to check the connection', async () => {
+  const { ctx, p } = await signedInPlan();
+  await p.click('#save'); await saveMsg(p, 'Saved');
+  await p.click('#presets button[data-p="light"]');
+  assert.equal(await p.$eval('#saveMsg', (e) => e.textContent), '', 'the message was about the previous plan');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.p), 'light', 'keyboard focus stays on the chosen preset');
+  await ctx.route('**/v1/**', (r) => r.abort());
+  await p.click('#save'); await saveMsg(p, 'Check your connection');
+  assert.equal(await p.$eval('#save', (e) => e.disabled), false, 'can try again');
+});
+
+test('chart: a week can be marked from the keyboard and keeps the focus', async () => {
+  const p = await newPage();
+  await p.goto(`${BASE}/deload/?demo`);
+  await p.click('.chartbox summary');
+  const week = await p.$eval('.chart .hit[aria-pressed=false]', (e) => { e.focus(); return e.dataset.start; });
+  await p.keyboard.press('Enter');
+  assert.equal(await p.$eval(`.chart .hit[data-start="${week}"]`, (e) => e.getAttribute('aria-pressed')), 'true');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.start), week);
+  assert.deepEqual(p.errors, []);
+});
+
 test('a token refresh that fails for a moment does not end the session', async () => {
   const { ctx, p, posts } = await signedInPlan();
   await p.evaluate(() => sessionStorage.setItem('deload.oauth', JSON.stringify({ ...JSON.parse(sessionStorage.getItem('deload.oauth')), exp: 1 })));
