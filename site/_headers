@@ -1,0 +1,10 @@
+# Response headers for every static file (Workers static assets read this from dist/; scripts/serve.mjs applies the same).
+# The Worker's own answers (/v1, /oauth, /healthz) are JSON or plain text and do not pass through here.
+# connect-src stays open to https because the Deload Planner lets people type their own proxy URL.
+# style-src needs 'unsafe-inline': the planner writes widths and colors as style="" attributes. Scripts have no such exception.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
