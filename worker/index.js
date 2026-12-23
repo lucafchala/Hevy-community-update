@@ -18,6 +18,7 @@ async function oauthToken(request, env, url, cors) {
   if (!(request.headers.get('content-type') ?? '').includes('application/json')) return json({ error: 'json_required' }, 415, cors);
   let body;
   try { body = await request.json(); } catch { return json({ error: 'bad_json' }, 400, cors); }
+  if (!body || typeof body !== 'object') return json({ error: 'bad_json' }, 400, cors); // `null` is valid JSON
 
   const form = new URLSearchParams({ client_id: env.HEVY_CLIENT_ID, client_secret: env.HEVY_CLIENT_SECRET });
   if (typeof body.code === 'string' && body.code) { form.set('grant_type', 'authorization_code'); form.set('code', body.code); }
