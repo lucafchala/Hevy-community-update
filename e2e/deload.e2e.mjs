@@ -342,3 +342,26 @@ test('"Works with Hevy" badge is shown, links out, and is served from our own or
   assert.deepEqual([...hosts].filter((h) => h !== `localhost:${PORT}`), [], 'no request leaves our origin');
   assert.ok(await noOverflow(p));
 });
+
+test('security headers: every page works under the deployed policy, injected scripts do not run, a custom proxy still connects', async () => {
+  const headers = (await fetch(`${BASE}/deload/`)).headers;
+  assert.match(headers.get('content-security-policy'), /script-src 'self';.*frame-ancestors 'none'/);
+  assert.equal(headers.get('x-frame-options'), 'DENY');
+
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mockWorker(ctx);
+  const p = await newPage(ctx);
+  for (const path of ['/', '/pt/', '/privacy/', '/pt/privacy/', '/terms/', '/pt/terms/', '/deload/']) {
+    await p.goto(BASE + path, { waitUntil: 'networkidle' });
+    assert.deepEqual(p.errors, [], `${path} breaks no rule`);
+  }
+
+  const reached = [];
+  await ctx.route('https://proxy.example/**', (r) => { reached.push(r.request().method()); return r.fulfill({ json: {}, headers: { 'access-control-allow-origin': '*' } }); });
+  await p.evaluate(() => fetch('https://proxy.example/v1/workouts'));
+  assert.deepEqual(reached, ['GET'], 'connect-src lets the "Proxy URL" setting work');
+
+  await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<img src="/missing.png" onerror="window.__ran = 1">'; document.body.append(d); const s = document.createElement('script'); s.textContent = 'window.__ran = 2'; document.body.append(s); });
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => window.__ran), undefined, 'inline code stays blocked');
+});

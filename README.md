@@ -94,6 +94,8 @@ npm run deploy        # builds dist/ and deploys; the domain is set in wrangler.
 The domain must be a zone in your Cloudflare account; `custom_domain = true` creates the DNS record and certificate. Local preview of the exact deployment: `npm run worker:dev`.
 To deploy from the browser instead, connect the repo under the Worker's Settings, Builds. An agent can also do it: [docs/COWORK_DEPLOY_PROMPT.md](docs/COWORK_DEPLOY_PROMPT.md).
 
+Security headers (CSP, no framing, `nosniff`) live in `site/_headers` and apply to every static page. `npm start` sends the same ones, so `npm run e2e` fails if a page needs something the policy forbids: no inline `<script>` and no `on*=` attributes.
+
 The proxy only forwards `/v1/*` with your `api-key` or `Authorization` header; it stores and logs nothing.
 
 ### "Connect with Hevy" (OAuth)

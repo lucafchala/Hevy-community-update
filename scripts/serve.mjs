@@ -9,6 +9,11 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 const port = Number(process.env.PORT) || 8000;
 
+// The deployed headers (CSP included), so a policy that breaks a page breaks it here and in `npm run e2e` too.
+// Only the "/*" block is understood; that is all site/_headers has.
+const siteHeaders = Object.fromEntries((await readFile(join(root, 'site', '_headers'), 'utf8')).split('\n')
+  .filter((l) => /^\s+[\w-]+:/.test(l)).map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()]; }));
+
 // Same URL layout as the deployed site (see scripts/build.mjs): / = site/, /shared/ = shared/, /<tool>/ = tools/<tool>/.
 // Anything else falls through to the repo root (handy for docs/previews in development).
 function locate(path) {
@@ -27,6 +32,6 @@ createServer(async (req, res) => {
   try {
     if ((await stat(file)).isDirectory()) { res.writeHead(301, { location: path.replace(/\/?$/, '/') }).end(); return; } // like the deployed Worker
     const body = await readFile(file);
-    res.writeHead(200, { 'content-type': (types[extname(file)] ?? 'application/octet-stream') + '; charset=utf-8', 'cache-control': 'no-store' }).end(body);
+    res.writeHead(200, { ...siteHeaders, 'content-type': (types[extname(file)] ?? 'application/octet-stream') + '; charset=utf-8', 'cache-control': 'no-store' }).end(body);
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(port, () => console.log(`Hevy tools: http://localhost:${port}`));
