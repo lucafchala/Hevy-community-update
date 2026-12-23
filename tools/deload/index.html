@@ -27,8 +27,8 @@
       <a href="https://github.com/lucafchala/Hevy-community-update/tree/main/tools/deload" target="_blank" rel="noopener" data-i18n="nav_source">Source</a>
     </nav>
     <div class="prefs">
-      <select id="lang" aria-label="Language"></select>
-      <select id="unit" aria-label="Units"><option value="kg">kg</option><option value="lb">lb</option></select>
+      <select id="lang" aria-label="Language" data-i18n-label="language"></select>
+      <select id="unit" aria-label="Units" data-i18n-label="units"><option value="kg">kg</option><option value="lb">lb</option></select>
     </div>
   </div>
 
@@ -40,7 +40,7 @@
   </header>
 
   <main class="flow">
-    <nav id="progress" class="progress" aria-label="Progress"></nav>
+    <nav id="progress" class="progress" aria-label="Progress" data-i18n-label="progress"></nav>
     <div id="whoami" class="whoami" hidden>
       <span id="whoText"></span>
       <span class="who-btns"><button class="linkbtn" id="whoReload" data-i18n="reload_data"></button><button class="linkbtn" id="whoExit"></button></span>
@@ -107,14 +107,14 @@
         <button class="linkbtn" id="changeProgram" data-i18n="change_program"></button>
       </div>
       <div id="tabs" class="tabs" role="tablist"></div>
-      <div class="seg" role="group" aria-label="Plan type" id="modes">
+      <div class="seg" role="group" aria-label="Plan type" data-i18n-label="plan_type" id="modes">
         <button data-mode="deload" aria-pressed="true" data-i18n="mode_deload"></button>
         <button data-mode="return" aria-pressed="false" data-i18n="mode_return"></button>
       </div>
       <p class="hint" id="modeHint" hidden></p>
       <div id="styleBox" class="stylebox">
         <h3 data-i18n="cut_title"></h3>
-        <div class="seg" role="group" aria-label="Preset" id="presets"></div>
+        <div class="seg" role="group" aria-label="How much to cut" data-i18n-label="preset" id="presets"></div>
         <p class="hint" id="presetHint"></p>
         <div id="customBox" class="custom" hidden>
           <label class="vol"><span><span data-i18n="cut_volume"></span> <b id="vVol"></b></span><input type="range" id="cVol" min="0" max="80" step="1"></label>

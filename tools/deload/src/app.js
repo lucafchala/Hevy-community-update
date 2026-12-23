@@ -46,6 +46,7 @@ function applyI18n() {
   document.documentElement.lang = getLang();
   document.querySelector('[data-i18n="nav_all"]').href = getLang() === 'pt' ? '/pt/' : '/'; // the hub has one page per language
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-label]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nLabel)); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   if (sameOrigin) $('proxy').placeholder = t('proxy_same');
 }
@@ -118,6 +119,7 @@ $('loadDemo').onclick = loadDemo;
 
 function resetData() {
   if (S.live) saveSession(null);
+  $('key').value = ''; // the privacy page says the key goes away with Disconnect
   Object.assign(S, { all: [], workouts: [], templates: [], folders: [], programs: [], program: null, routine: null, analysis: null, live: false, pasted: false, hasData: false });
   renderConnection(); say(''); go('connect');
 }
@@ -179,8 +181,8 @@ async function loadLive() {
     say(t('st_conn'));
     const [workouts, routines, folders] = await Promise.all([
       pages('/v1/workouts', 'workouts', 12),
-      pages('/v1/routines', 'routines', 3).catch(() => []), // without routine access the tool still works from recent workouts
-      pages('/v1/routine_folders', 'routine_folders', 3).catch(() => []), // names are optional: routines still group by folder id
+      pages('/v1/routines', 'routines', 20).catch(() => []), // without routine access the tool still works from recent workouts
+      pages('/v1/routine_folders', 'routine_folders', 20).catch(() => []), // names are optional: routines still group by folder id
     ]);
     S.live = true; S.pasted = false; busy(false); say('');
     setData(workouts, routines, folders);
@@ -204,7 +206,7 @@ $('oauthConnect').onclick = () => {
   try { rememberState(localStorage, state); } catch { try { rememberState(sessionStorage, state); } catch { return say(t('oauth_err'), 'err'); } }
   location.assign(buildAuthorizeUrl({ clientId: OAUTH.clientId, redirectUri: redirectUri(), state }));
 };
-$('disconnect').onclick = () => { saveSession(null); S.live = false; renderConnection(); say(''); };
+$('disconnect').onclick = () => { saveSession(null); resetData(); }; // the data goes with the session, or it would stay on screen labelled as the demo
 $('reloadLive').onclick = loadLive; $('whoReload').onclick = loadLive; $('whoExit').onclick = resetData;
 
 async function finishOAuthIfCallback() {
@@ -257,15 +259,21 @@ function setRange(months) {
 function renderInsight() {
   const a = S.analysis, el = $('insight');
   $('toProgram').hidden = !a;
-  if (!a) { el.innerHTML = `<div class="empty">${t(S.all.length ? 'need_empty' : 'no_workouts')}</div>`; return; }
+  const rangeSelect = `<label>${t('range_label')}
+      <select id="range">${RANGES.map((m) => `<option value="${m}"${m === S.range ? ' selected' : ''}>${t(m ? 'range_m' : 'range_all', { n: m })}</option>`).join('')}</select></label>`;
+  if (!a) {
+    // The range is remembered between visits: without the selector here, an old history would be a dead end.
+    el.innerHTML = `<div class="empty">${t(!S.all.length ? 'no_workouts' : S.workouts.length ? 'need_empty' : 'range_empty')}</div>${S.all.length ? `<div class="rangebar">${rangeSelect}</div>` : ''}`;
+    if (S.all.length) $('range').onchange = (e) => setRange(+e.target.value);
+    return;
+  }
   $('toProgram').textContent = t(a.due ? 'next_due' : 'next_notdue');
   $('toProgram').classList.toggle('primary', true);
   const narrow = window.innerWidth < 600;
   const series = buildSeries(S.workouts, Date.now(), { marks: S.marks, keepBreaks: true }); // the chart follows the chosen range
   const rows = backtest(S.workouts, Date.now(), narrow ? 12 : 16, { marks: S.marks });
   const hasMarks = S.marks.add.length + S.marks.remove.length > 0;
-  const rangeBar = `<div class="rangebar"><label>${t('range_label')}
-      <select id="range">${RANGES.map((m) => `<option value="${m}"${m === S.range ? ' selected' : ''}>${t(m ? 'range_m' : 'range_all', { n: m })}</option>`).join('')}</select></label>
+  const rangeBar = `<div class="rangebar">${rangeSelect}
       <span class="hint">${t(S.all.capped && S.workouts.length === S.all.length ? 'range_capped' : 'range_note', { w: t('n_workouts', { n: S.workouts.length }) })}</span></div>`;
   el.innerHTML = `<div class="verdict">
       <span class="pill ${a.due ? 'warn' : 'ok'}">${t(a.due ? 'rec_yes' : 'rec_no')}</span>

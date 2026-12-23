@@ -5,7 +5,7 @@ Repo layout and how to add a tool: see the [README](README.md#layout).
 Zero dependencies, no build step. Node 20+.
 
 ```
-npm start        # dev server at http://localhost:8000 (demo data loads automatically)
+npm start        # dev server at http://localhost:8000 (sample data: /deload/?demo)
 npm test         # unit tests for every tool and the worker (node:test)
 npm run check    # syntax check of every JS file + tests (what CI runs)
 npm run coach -- workouts.json [--routine r.json] [--preset standard] [--sets]

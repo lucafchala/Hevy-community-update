@@ -62,6 +62,7 @@ test('worker: /oauth/token refreshes, and rejects bad origin, wrong type, missin
     assert.equal((await worker.fetch(tokenReq({ code: 'c' }, { 'content-type': 'text/plain' }), ENV)).status, 415);
     assert.equal((await worker.fetch(tokenReq({ code: 'c' }), {})).status, 503);
     assert.equal((await worker.fetch(tokenReq({}), ENV)).status, 400);
+    assert.equal((await worker.fetch(tokenReq(null), ENV)).status, 400);
     assert.equal((await worker.fetch(new Request('https://p.dev/oauth/token'), ENV)).status, 405);
   });
 });

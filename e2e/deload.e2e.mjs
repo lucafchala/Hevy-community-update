@@ -57,7 +57,7 @@ test('first visit: a flag popup asks for the language before anything else, and 
   assert.equal(await p.$eval('#langDialog', (e) => e.open), true, 'Escape cannot skip the choice');
   await p.click('#langDialog [data-lang="pt"]');
   assert.equal(await p.$eval('#langDialog', (e) => e.open), false);
-  assert.match(await p.$eval('#toolTitle, h1', (e) => e.textContent), /\S/);
+  assert.equal(await p.$eval('#progress', (e) => e.getAttribute('aria-label')), 'Progresso');
   assert.equal(await p.$eval('#lang', (e) => e.value), 'pt');
   await p.reload();
   assert.equal(await p.$eval('#langDialog', (e) => e.open), false, 'not asked again');
@@ -92,7 +92,7 @@ test('demo: connect -> check -> program -> plan, return week, and saving is bloc
   await p.click('[data-mode="return"]');
   assert.equal(await p.$eval('#styleBox', (e) => getComputedStyle(e).display), 'none');
   await p.click('[data-mode="deload"]');
-  assert.match(await p.$eval('#save', (e) => e.textContent), /Connect Hevy to save|Save/);
+  assert.match(await p.$eval('#save', (e) => e.textContent), /^Connect Hevy to save$/);
   assert.ok(await noOverflow(p));
   assert.deepEqual(p.errors, []);
 });
@@ -121,14 +121,53 @@ test('custom profile: sliders change the plan; per-rep-range cuts only touch the
   await set('#zW_high', 0);
   assert.equal(await p.$$eval('.ex tbody td', (a) => a.map((x) => x.innerText).join('|')), flat, 'back to no cut = original plan');
   // the choice survives a reload
-  await p.reload(); await p.click('#toProgram').catch(() => {});
+  await set('#zW_high', 25);
+  await p.reload();
+  await p.click('#toProgram'); await p.click('.choice[data-p="0"]');
+  await p.click('#presets button[data-p="custom"]');
+  assert.equal(await p.isChecked('#cZones'), true);
+  assert.equal(await p.$eval('#zW_high', (e) => e.value), '25');
+  assert.deepEqual(p.errors, []);
+});
+
+test('a history older than the chosen range still lets you pick a longer one', async () => {
+  const p = await newPage();
+  await p.clock.install({ time: Date.now() });
+  await p.goto(`${BASE}/deload/?demo`);
+  // same data, seen a year from now with the default range (6 months)
+  const old = await p.evaluate(async () => {
+    const { demoWorkouts } = await import('/deload/src/demo.js');
+    return JSON.stringify(demoWorkouts().map((w) => ({ ...w, start_time: new Date(Date.parse(w.start_time) - 365 * 864e5).toISOString() })));
+  });
+  await p.goto(`${BASE}/deload/`);
+  await p.$eval('#pasteW', (e, v) => { e.value = v; }, old);
+  await p.$eval('#loadPaste', (e) => e.click());
+  assert.match(await p.$eval('#insight', (e) => e.textContent), /No workouts in this period/);
+  await p.selectOption('#range', '0');
+  assert.equal(await p.$eval('#toProgram', (e) => e.hidden), false);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Disconnect takes the data and the API key off the page', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await mockWorker(ctx);
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem('seen')) { sessionStorage.setItem('seen', '1'); sessionStorage.setItem('deload.oauth', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 3.6e6, username: 'tester' })); } });
+  const p = await newPage(ctx);
+  await p.goto(`${BASE}/deload/`);
+  await p.waitForSelector('#whoText');
+  await p.$eval('#key', (e) => { e.value = 'my-key'; });
+  await p.$eval('#disconnect', (e) => e.click());
+  assert.deepEqual(await steps(p), ['connect']);
+  assert.equal(await p.$eval('#key', (e) => e.value), '');
+  assert.equal(await p.evaluate(() => sessionStorage.getItem('deload.oauth')), null);
+  assert.equal(await p.isVisible('#whoami'), false);
   assert.deepEqual(p.errors, []);
 });
 
 test('signed in: reads workouts, "Save all" posts every routine into the Deload folder, folder 403 is tolerated', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const calls = await mockWorker(ctx);
-  await ctx.addInitScript(() => sessionStorage.setItem('deload.oauth', JSON.stringify({ access: 'a', refresh: 'r', expires: Date.now() + 3.6e6, username: 'tester' })));
+  await ctx.addInitScript(() => sessionStorage.setItem('deload.oauth', JSON.stringify({ access: 'a', refresh: 'r', exp: Date.now() + 3.6e6, username: 'tester' })));
   const p = await newPage(ctx);
   await p.goto(`${BASE}/deload/`);
   await p.waitForSelector('#whoText');

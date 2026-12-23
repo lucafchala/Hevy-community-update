@@ -35,7 +35,7 @@ Heavy low-rep lifts keep their reps and only lose weight; higher-rep work loses 
 | | |
 |---|---|
 | **Hevy API use** | `GET /v1/workouts` (history), `GET /v1/routines` and `/v1/routine_folders` (programs), `POST /v1/routines` and `/v1/routine_folders` (save the deload into a "Deload" folder). OAuth 2 sign-in with the developer-portal app, plus API-key fallback. |
-| **Stack** | Zero-dependency static site (plain ES modules, no build step to develop), one Cloudflare Worker (static assets + OAuth code exchange + API proxy). Node 20+. |
+| **Stack** | Zero-dependency static site (plain ES modules, no build step to develop), one Cloudflare Worker (static assets + OAuth code exchange + API proxy). Node 20+ (22+ to deploy, for `wrangler`). |
 | **Tests** | 60+ unit tests (`node:test`), plus browser tests in headless Chromium with the Hevy API mocked (guided flow, custom profile, sign-in, OAuth redirect in another tab, mobile layout). Both run in CI. |
 | **Where to look** | [`tools/deload/src/deload.js`](tools/deload/src/deload.js) (plan engine), [`auto.js`](tools/deload/src/auto.js) (when to deload), [`programs.js`](tools/deload/src/programs.js) (grouping and volume), [`worker/index.js`](worker/index.js), [`e2e/`](e2e/deload.e2e.mjs). |
 | **Full tool docs** | [tools/deload/README.md](tools/deload/README.md): features, how the plan is computed, CLI, AI-agent skill. |
@@ -50,13 +50,13 @@ Heavy low-rep lifts keep their reps and only lose weight; higher-rep work loses 
 ## Run it locally
 
 ```
-npm start          # http://localhost:8000 (hub at /, tools at /<tool>/); demo data loads automatically
+npm start          # http://localhost:8000 (hub at /, tools at /<tool>/); sample data: /deload/?demo
 npm test           # unit tests for every tool and the proxy
 npm run check      # syntax + HTML references + tests (what CI runs)
 npm run e2e        # browser tests (headless Chromium, Hevy API mocked); first: npx playwright install chromium
 ```
 
-No dependencies for the site itself (plain ES modules, no build step to develop), Node 20+. `wrangler` is the only dev dependency, for deploying.
+No dependencies for the site itself (plain ES modules, no build step to develop), Node 20+. The dev dependencies are `wrangler`, for deploying (it needs Node 22+), and `playwright`, for the browser tests.
 
 ## Layout
 
