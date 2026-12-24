@@ -1,0 +1,6 @@
+# Everything here is public. /v1 and /oauth are the Worker's API, not pages.
+User-agent: *
+Disallow: /v1/
+Disallow: /oauth/
+
+Sitemap: https://hevy.lucafchala.com/sitemap.xml
