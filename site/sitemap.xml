@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://hevy.lucafchala.com/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hevy.lucafchala.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hevy.lucafchala.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hevy.lucafchala.com/"/>
+  </url>
+  <url>
+    <loc>https://hevy.lucafchala.com/pt/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hevy.lucafchala.com/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hevy.lucafchala.com/pt/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hevy.lucafchala.com/"/>
+  </url>
+  <url>
+    <loc>https://hevy.lucafchala.com/deload/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://hevy.lucafchala.com/privacy/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hevy.lucafchala.com/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hevy.lucafchala.com/pt/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hevy.lucafchala.com/privacy/"/>
+  </url>
+  <url>
+    <loc>https://hevy.lucafchala.com/pt/privacy/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hevy.lucafchala.com/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hevy.lucafchala.com/pt/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hevy.lucafchala.com/privacy/"/>
+  </url>
+  <url>
+    <loc>https://hevy.lucafchala.com/terms/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hevy.lucafchala.com/terms/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hevy.lucafchala.com/pt/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hevy.lucafchala.com/terms/"/>
+  </url>
+  <url>
+    <loc>https://hevy.lucafchala.com/pt/terms/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hevy.lucafchala.com/terms/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://hevy.lucafchala.com/pt/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hevy.lucafchala.com/terms/"/>
+  </url>
+</urlset>

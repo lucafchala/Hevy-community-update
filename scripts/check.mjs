@@ -30,5 +30,15 @@ for (const p of ['index.html', 'privacy/index.html', 'terms/index.html']) {
   const shape = (f) => { const s = readFileSync(f, 'utf8').replace(/<(\/?)(b|code)\b[^>]*>/g, ''); return [...s.matchAll(/<(h1|h2|p|li|td|article|a|time)\b/g)].map((m) => m[1]).join(' ') + (s.match(/Last updated: (.*?20\d\d)|atualização: (.*?20\d\d)/) ? ' dated' : ''); };
   if (shape(join('site', p)) !== shape(join('site/pt', p))) { bad++; console.error(`site/${p} and site/pt/${p} have different content: update both`); }
 }
+// Search engines: every page says its own address, and the sitemap lists the pages that exist (no more, no less).
+const BASE = 'https://hevy.lucafchala.com';
+const map = readFileSync('site/sitemap.xml', 'utf8');
+const pages = files.filter((f) => /^(site|tools)\/(.*\/)?index\.html$/.test(f.replaceAll('\\', '/')));
+for (const f of pages) {
+  const url = BASE + '/' + f.replaceAll('\\', '/').replace(/^(site|tools)\//, '').replace(/index\.html$/, '');
+  if (!readFileSync(f, 'utf8').includes(`<link rel="canonical" href="${url}">`)) { bad++; console.error(`${f} needs <link rel="canonical" href="${url}">`); }
+  if (!map.includes(`<loc>${url}</loc>`)) { bad++; console.error(`site/sitemap.xml does not list ${url}`); }
+}
+if ((map.match(/<loc>/g) || []).length !== pages.length) { bad++; console.error('site/sitemap.xml lists a page that does not exist'); }
 if (bad) process.exit(1);
 console.log('check ok');
