@@ -33,5 +33,5 @@ createServer(async (req, res) => {
     if ((await stat(file)).isDirectory()) { res.writeHead(301, { location: path.replace(/\/?$/, '/') }).end(); return; } // like the deployed Worker
     const body = await readFile(file);
     res.writeHead(200, { ...siteHeaders, 'content-type': (types[extname(file)] ?? 'application/octet-stream') + '; charset=utf-8', 'cache-control': 'no-store' }).end(body);
-  } catch { res.writeHead(404).end('Not found'); }
+  } catch { res.writeHead(404, { ...siteHeaders, 'content-type': 'text/html; charset=utf-8' }).end(await readFile(join(root, 'site', '404.html'))); }
 }).listen(port, () => console.log(`Hevy tools: http://localhost:${port}`));

@@ -16,6 +16,8 @@ command = "npm run build"
 [assets]
 directory = "dist"
 binding = "ASSETS"
+# A wrong address gets site/404.html. Without this the answer is a 404 with an empty body: a blank screen.
+not_found_handling = "404-page"
 # Serve assets first for non-/v1 paths; the Worker handles /v1/* and /healthz.
 run_worker_first = ["/v1/*", "/oauth/*", "/healthz"]
 

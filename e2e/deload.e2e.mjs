@@ -365,3 +365,14 @@ test('security headers: every page works under the deployed policy, injected scr
   await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => window.__ran), undefined, 'inline code stays blocked');
 });
+
+test('a wrong address shows a page with a way back, not a blank screen', async () => {
+  const p = await newPage();
+  const r = await p.goto(BASE + '/nope');
+  assert.equal(r.status(), 404);
+  assert.equal(await p.textContent('h1'), 'Page not found');
+  assert.ok(await noOverflow(p));
+  assert.deepEqual(p.errors, []);
+  await p.click('.btn.primary');
+  assert.equal(new URL(p.url()).pathname, '/');
+});

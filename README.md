@@ -61,7 +61,7 @@ No dependencies for the site itself (plain ES modules, no build step to develop)
 ## Layout
 
 ```
-site/            landing page for the hub, privacy and terms (served at /); site/pt/ has the same pages in Portuguese (served at /pt/)
+site/            landing page for the hub, privacy, terms and the not-found page (served at /); site/pt/ has the same pages in Portuguese (served at /pt/)
 shared/          theme.css, hub.css, legal.css and the favicon, used by every page (served at /shared/ and /favicon.ico)
 tools/<name>/    one folder per tool: index.html, styles.css, src/, test/, bin/, docs/, README.md   (served at /<name>/)
 worker/          Cloudflare Worker: serves the built site, proxies /v1/* to the Hevy API, and handles /oauth/*
