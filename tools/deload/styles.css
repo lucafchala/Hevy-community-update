@@ -160,6 +160,8 @@ footer a { color:var(--acc); }
 
 /* first-visit language picker */
 #langDialog { border:0; border-radius:var(--r); padding:24px; max-width:min(92vw,380px); width:100%; box-shadow:var(--shadow), 0 0 0 1px var(--line); background:var(--card, var(--bg)); color:inherit; }
+/* Windows high contrast drops the shadow that draws this edge. */
+@media (forced-colors: active) { #langDialog { border:1px solid; } }
 #langDialog::backdrop { background:rgb(0 0 0 / .55); }
 #langDialog h2 { margin:0 0 16px; font-size:17px; text-align:center; }
 .langs { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
