@@ -148,7 +148,7 @@ footer a { color:var(--acc); }
   h1 { font-size:22px; }
   .step { padding:16px; }
   .step h2 { font-size:20px; }
-  input, select, textarea { font-size:16px; }          /* stops iOS zoom-on-focus */
+  input, select, textarea, .prefs select { font-size:16px; }          /* stops iOS zoom-on-focus */
   .bt span { width:26px; height:26px; }
   #step-plan { padding-bottom:16px; }
   body.on-plan .wrap { padding-bottom:calc(120px + env(safe-area-inset-bottom)); }
